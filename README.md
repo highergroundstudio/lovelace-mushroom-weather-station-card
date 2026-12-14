@@ -6,6 +6,7 @@ A Lovelace card for **personal weather station** sensors (Ecowitt, Ambient, Fine
 [![HACS](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://hacs.xyz)
 [![Release](https://img.shields.io/github/v/release/highergroundstudio/lovelace-mushroom-weather-station-card.svg)](https://github.com/highergroundstudio/lovelace-mushroom-weather-station-card/releases)
 [![Validate](https://github.com/highergroundstudio/lovelace-mushroom-weather-station-card/actions/workflows/validate.yaml/badge.svg)](https://github.com/highergroundstudio/lovelace-mushroom-weather-station-card/actions/workflows/validate.yaml)
+![CodeRabbit Pull Request Reviews](https://img.shields.io/coderabbit/prs/github/highergroundstudio/lovelace-mushroom-weather-station-card)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 **[▶ Try the live demo](https://highergroundstudio.github.io/lovelace-mushroom-weather-station-card/)** — simulated sensors, no Home Assistant needed.
