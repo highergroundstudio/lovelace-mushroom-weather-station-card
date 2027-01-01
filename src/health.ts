@@ -39,7 +39,7 @@ export interface HealthReport {
 }
 
 /** Keys that are not station transmitters (or only change rarely by design). */
-const NON_SENSOR_KEYS = new Set(["battery", "signal_strength"]);
+export const NON_SENSOR_KEYS = new Set(["battery", "signal_strength"]);
 
 export function friendlyName(st: HassEntity | null | undefined, prefix?: string): string {
   const raw = String(st?.attributes?.friendly_name || st?.entity_id || "");

@@ -16,7 +16,7 @@ Use the **bug** or **feature** templates. Include:
 - Built outputs: `dist/mushroom-weather-station-card.js` and `…-editor.js` (HACS ships these)
 - Version: `bash scripts/set-version.sh 0.9.1` then `npm run build`
 - Tests: `npm test`
-- Offline visual demo: `npm run demo` → `http://127.0.0.1:8765/demo/` (language / units / theme switchers in the header)
+- Offline visual demo: `npm run demo` → `http://127.0.0.1:8765/demo/` (language / units / theme / station-state switchers in the header)
 - Screenshots + GIF for the README: `node scripts/screenshots.mjs` (needs Playwright with Chromium, and ffmpeg)
 
 ### Layout

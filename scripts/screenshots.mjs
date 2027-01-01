@@ -60,6 +60,13 @@ await card(p, "compact").screenshot({ path: join(out, "layout-compact.png") });
 await card(p, "chips").screenshot({ path: join(out, "layout-chips.png") });
 await p.close();
 
+// No readings: a card that is not set up yet, and a station outage.
+for (const station of ["setup", "offline"]) {
+  p = await page(`lang=en&units=imperial&theme=dark&station=${station}`);
+  await card(p, "full").screenshot({ path: join(out, `state-${station}.png`) });
+  await p.close();
+}
+
 // Translations + metric + light theme.
 p = await page("lang=de&units=metric&theme=light");
 await card(p, "compact").screenshot({ path: join(out, "layout-compact-de-light.png") });
