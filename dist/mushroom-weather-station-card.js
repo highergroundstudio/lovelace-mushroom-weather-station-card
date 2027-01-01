@@ -65,19 +65,20 @@ const CARDINALS = [
 const WIND_ROSE_LABELS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
 const DEFAULT_SECTION_ORDER = [
   "conditions",
+  "forecast",
   "wind",
   "rain",
   "sun",
-  "soil",
-  "lightning",
   "air",
   "station",
-  "health",
-  "records",
+  "soil",
+  "lightning",
   "comfort",
-  "forecast",
+  "records",
+  "health",
   "battery"
 ];
+const PRIMARY_SECTIONS = /* @__PURE__ */ new Set(["forecast", "wind", "rain"]);
 const DEFAULT_COMFORT = {
   tempMin: 65,
   tempMax: 78,
@@ -260,6 +261,64 @@ const HISTORY_SPARK_KEYS = ["temperature", "humidity", "wind_speed", "pressure"]
   { key: "battery", label: "Battery", domains: ["sensor", "binary_sensor"], classes: ["battery"] },
   { key: "signal_strength", label: "Signal strength", domains: ["sensor"], classes: ["signal_strength"] }
 ];
+const WET = /* @__PURE__ */ new Set(["rainy", "pouring", "lightning-rainy", "snowy", "snowy-rainy", "hail"]);
+function isNight(i) {
+  if (i.sun === "above_horizon") return false;
+  if (i.sun === "below_horizon") return true;
+  if ((i.uv ?? 0) > 0 || (i.irradiance ?? 0) > 5 || (i.illuminance ?? 0) > 50) return false;
+  if (i.irradiance != null || i.illuminance != null) return true;
+  return null;
+}
+function skyFromLight(i) {
+  if (i.irradiance != null && i.elevation != null && i.elevation >= 10) {
+    const clear = 1e3 * Math.pow(Math.sin(i.elevation * Math.PI / 180), 1.15);
+    const share = i.irradiance / clear;
+    return share >= 0.7 ? "sunny" : share >= 0.35 ? "partlycloudy" : "cloudy";
+  }
+  return (i.uv ?? 0) >= 6 ? "sunny" : null;
+}
+function skyOf(condition, night) {
+  switch (condition) {
+    case "sunny":
+      return "clear-day";
+    case "clear-night":
+      return "clear-night";
+    case "partlycloudy":
+      return night ? "partly-night" : "partly-day";
+    case "cloudy":
+      return "cloudy";
+    case "fog":
+      return "fog";
+    case "windy":
+    case "windy-variant":
+      return "wind";
+    case "lightning":
+    case "lightning-rainy":
+      return "storm";
+    case "snowy":
+    case "snowy-rainy":
+      return "snow";
+    case "exceptional":
+      return "alert";
+    default:
+      return "rain";
+  }
+}
+function resolveCondition(i) {
+  const night = isNight(i);
+  const reported = i.weather && Object.prototype.hasOwnProperty.call(WEATHER_ICONS, i.weather) ? i.weather : null;
+  let condition;
+  if (i.raining) {
+    const kind = reported && WET.has(reported) ? reported : reported === "lightning" ? "lightning-rainy" : "rainy";
+    condition = kind === "rainy" || kind === "pouring" ? (i.rateInH ?? 0) >= 0.3 ? "pouring" : "rainy" : kind;
+  } else {
+    condition = reported || (night === false ? skyFromLight(i) : null);
+  }
+  if (condition === "sunny" && night === true) condition = "clear-night";
+  else if (condition === "clear-night" && night === false) condition = "sunny";
+  if (condition) return { condition, sky: skyOf(condition, night) };
+  return { condition: null, sky: night == null ? "unknown" : night ? "night" : "day" };
+}
 function degToCardinal(deg) {
   const n = Number(deg);
   if (!Number.isFinite(n)) return null;
@@ -617,9 +676,18 @@ function historyLineSpark(points, width = 64, height = 22) {
   }).join(" ");
   return `<svg class="hist-spark" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" points="${coords}"/></svg>`;
 }
-function windRoseBins(degrees) {
+function historyAreaSpark(points, width = 320, height = 48) {
+  const pts = downsampleHistory(points.filter((p) => !p.unavailable && Number.isFinite(p.state)));
+  if (pts.length < 2) return "";
+  const vals = pts.map((p) => p.state);
+  const min = Math.min(...vals);
+  const span = Math.max(1, Math.max(...vals) - min);
+  const line = pts.map((p, i) => `${(i / (pts.length - 1) * width).toFixed(1)},${(height - 4 - (p.state - min) / span * (height - 8)).toFixed(1)}`).join(" ");
+  return `<svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" focusable="false"><polygon class="hero-area" points="0,${height} ${line} ${width},${height}"/><polyline class="hero-line" points="${line}"/></svg>`;
+}
+function windRoseBins(degrees2) {
   const counts = new Array(WIND_ROSE_LABELS.length).fill(0);
-  for (const deg of degrees) {
+  for (const deg of degrees2) {
     if (!Number.isFinite(deg)) continue;
     const idx = Math.round((deg % 360 + 360) % 360 / 45) % WIND_ROSE_LABELS.length;
     counts[idx]++;
@@ -781,8 +849,8 @@ function precipTimelineSvg(bars, width = 280, height = 44) {
   }).join("");
   return `<svg class="precip-timeline-svg" viewBox="0 0 ${width} ${height}" width="100%" height="${height}" preserveAspectRatio="none" aria-hidden="true">${rects}</svg>`;
 }
-function advanceCursor(cur, seriesAsc, at) {
-  while (cur.i + 1 < seriesAsc.length && seriesAsc[cur.i + 1].last_changed <= at) {
+function advanceCursor(cur, seriesAsc, at2) {
+  while (cur.i + 1 < seriesAsc.length && seriesAsc[cur.i + 1].last_changed <= at2) {
     cur.i += 1;
     const p = seriesAsc[cur.i];
     cur.value = p.unavailable || !Number.isFinite(p.state) ? null : p.state;
@@ -1373,9 +1441,22 @@ const de = {
   "battery.pct": "Stationsbatterie {pct}",
   "header.live": "Live-Station",
   "header.raining": "Regen · {rate}",
-  "header.hilo": "H {hi}° / T {lo}°",
-  "header.feels": "Gefühlt {v}°",
-  "header.rh": "{v}% rF",
+  "glance.rain_today": "Regen heute",
+  "condition.clear-night": "Klar",
+  "condition.cloudy": "Bewölkt",
+  "condition.exceptional": "Unwetter",
+  "condition.fog": "Nebel",
+  "condition.hail": "Hagel",
+  "condition.lightning": "Blitze",
+  "condition.lightning-rainy": "Gewitter",
+  "condition.partlycloudy": "Teilweise bewölkt",
+  "condition.pouring": "Starkregen",
+  "condition.rainy": "Regen",
+  "condition.snowy": "Schnee",
+  "condition.snowy-rainy": "Schneeregen",
+  "condition.sunny": "Sonnig",
+  "condition.windy": "Windig",
+  "condition.windy-variant": "Windig",
   "status.stale": "Veraltet · {when}",
   "status.stale_title": "Daten sind möglicherweise veraltet",
   "status.updated_title": "Letzte Sensoraktualisierung",
@@ -1593,9 +1674,22 @@ const en = {
   // Header / status
   "header.live": "Live station",
   "header.raining": "Raining · {rate}",
-  "header.hilo": "H {hi}° / L {lo}°",
-  "header.feels": "Feels {v}°",
-  "header.rh": "{v}% RH",
+  "glance.rain_today": "Rain today",
+  "condition.clear-night": "Clear",
+  "condition.cloudy": "Cloudy",
+  "condition.exceptional": "Severe weather",
+  "condition.fog": "Foggy",
+  "condition.hail": "Hail",
+  "condition.lightning": "Lightning",
+  "condition.lightning-rainy": "Thunderstorm",
+  "condition.partlycloudy": "Partly cloudy",
+  "condition.pouring": "Heavy rain",
+  "condition.rainy": "Rain",
+  "condition.snowy": "Snow",
+  "condition.snowy-rainy": "Sleet",
+  "condition.sunny": "Sunny",
+  "condition.windy": "Windy",
+  "condition.windy-variant": "Windy",
   "status.stale": "Stale · {when}",
   "status.stale_title": "Data may be stale",
   "status.updated_title": "Last sensor update",
@@ -1694,9 +1788,11 @@ const en = {
   "editor.layout_full": "Full station",
   "editor.layout_compact": "Compact",
   "editor.layout_chips": "Chips glance bar",
-  "editor.layout_full_help": "Hero, every section, forecast",
-  "editor.layout_compact_help": "Denser tiles, no section titles",
+  "editor.layout_full_help": "Current weather, then every section",
+  "editor.layout_compact_help": "Current weather and four key readings",
   "editor.layout_chips_help": "One-line glance, tap to expand",
+  "editor.compact_sections": "Extra sections in compact",
+  "editor.compact_sections_help": "Compact shows current weather only. Turn on any section you want below it.",
   "editor.prefix": "Entity prefix",
   "editor.unit_system": "Unit system",
   "editor.unit_native": "Native (as reported)",
@@ -1762,7 +1858,7 @@ const en = {
   "editor.sw_hourly": "Show hourly forecast",
   "editor.sw_hourly_help": "12–24h strip with precip % and temp.",
   "editor.sw_sparks": "History sparklines",
-  "editor.sw_sparks_help": "Mini charts on temp, humidity, wind, pressure.",
+  "editor.sw_sparks_help": "Mini charts on temperature, wind and pressure.",
   "editor.sw_rose": "Wind rose",
   "editor.sw_rose_help": "Direction distribution from history.",
   "editor.sw_alerts": "Weather alerts banner",
@@ -1780,7 +1876,7 @@ const en = {
   "editor.sw_beaufort": "Show Beaufort scale",
   "editor.sw_beaufort_help": "Add Beaufort number on the wind speed tile.",
   "editor.hide_conditions": "Hide conditions",
-  "editor.hide_conditions_help": "Outdoor, feels like, high / low, humidity, dew point",
+  "editor.hide_conditions_help": "Dew point. Temperature, feels like, high / low and humidity stay at the top.",
   "editor.hide_wind": "Hide wind",
   "editor.hide_wind_help": "Compass, rose, speed, gust, max gust",
   "editor.hide_rain": "Hide rain",
@@ -1883,9 +1979,22 @@ const es = {
   "battery.pct": "Batería de la estación {pct}",
   "header.live": "Estación en vivo",
   "header.raining": "Lloviendo · {rate}",
-  "header.hilo": "Máx {hi}° / Mín {lo}°",
-  "header.feels": "Sensación {v}°",
-  "header.rh": "{v}% HR",
+  "glance.rain_today": "Lluvia hoy",
+  "condition.clear-night": "Despejado",
+  "condition.cloudy": "Nublado",
+  "condition.exceptional": "Tiempo severo",
+  "condition.fog": "Niebla",
+  "condition.hail": "Granizo",
+  "condition.lightning": "Relámpagos",
+  "condition.lightning-rainy": "Tormenta",
+  "condition.partlycloudy": "Parcialmente nublado",
+  "condition.pouring": "Lluvia intensa",
+  "condition.rainy": "Lluvia",
+  "condition.snowy": "Nieve",
+  "condition.snowy-rainy": "Aguanieve",
+  "condition.sunny": "Soleado",
+  "condition.windy": "Ventoso",
+  "condition.windy-variant": "Ventoso",
   "status.stale": "Antiguo · {when}",
   "status.stale_title": "Los datos pueden estar desactualizados",
   "status.updated_title": "Última actualización",
@@ -2096,9 +2205,22 @@ const fr = {
   "battery.pct": "Batterie station {pct}",
   "header.live": "Station en direct",
   "header.raining": "Pluie · {rate}",
-  "header.hilo": "Max {hi}° / Min {lo}°",
-  "header.feels": "Ressenti {v}°",
-  "header.rh": "{v}% HR",
+  "glance.rain_today": "Pluie du jour",
+  "condition.clear-night": "Nuit claire",
+  "condition.cloudy": "Nuageux",
+  "condition.exceptional": "Temps violent",
+  "condition.fog": "Brouillard",
+  "condition.hail": "Grêle",
+  "condition.lightning": "Éclairs",
+  "condition.lightning-rainy": "Orage",
+  "condition.partlycloudy": "Partiellement nuageux",
+  "condition.pouring": "Forte pluie",
+  "condition.rainy": "Pluie",
+  "condition.snowy": "Neige",
+  "condition.snowy-rainy": "Neige fondue",
+  "condition.sunny": "Ensoleillé",
+  "condition.windy": "Venteux",
+  "condition.windy-variant": "Venteux",
   "status.stale": "Ancien · {when}",
   "status.stale_title": "Les données peuvent être anciennes",
   "status.updated_title": "Dernière mise à jour",
@@ -2308,9 +2430,22 @@ const nl = {
   "battery.pct": "Stationsbatterij {pct}",
   "header.live": "Live station",
   "header.raining": "Regen · {rate}",
-  "header.hilo": "H {hi}° / L {lo}°",
-  "header.feels": "Gevoel {v}°",
-  "header.rh": "{v}% RV",
+  "glance.rain_today": "Regen vandaag",
+  "condition.clear-night": "Helder",
+  "condition.cloudy": "Bewolkt",
+  "condition.exceptional": "Noodweer",
+  "condition.fog": "Mist",
+  "condition.hail": "Hagel",
+  "condition.lightning": "Bliksem",
+  "condition.lightning-rainy": "Onweer",
+  "condition.partlycloudy": "Halfbewolkt",
+  "condition.pouring": "Zware regen",
+  "condition.rainy": "Regen",
+  "condition.snowy": "Sneeuw",
+  "condition.snowy-rainy": "Natte sneeuw",
+  "condition.sunny": "Zonnig",
+  "condition.windy": "Winderig",
+  "condition.windy-variant": "Winderig",
   "status.stale": "Verouderd · {when}",
   "status.stale_title": "Gegevens kunnen verouderd zijn",
   "status.updated_title": "Laatste sensorupdate",
@@ -2636,20 +2771,6 @@ const renderComfort = (v, ctx) => {
   </div>`;
   return v.wrapSection("comfort", ctx.compact, body);
 };
-const renderConditions = (v, ctx) => {
-  if (!ctx.showConditions) return "";
-  const { t } = v;
-  const deg = ctx.tempUnit.includes("°") ? ctx.tempUnit : "°";
-  const body = `<div class="grid">
-    ${v.tile("temperature", v.label("temperature", t("tile.temperature")), ctx.temp, ctx.t.value == null ? "—" : `${fmtNum(ctx.t.value, 1)}${deg}`, "mdi:thermometer", ctx.tColor, v.histSpark("temperature"))}
-    ${v.tile("feels_like", v.label("feels_like", t("tile.feels_like")), ctx.feels, ctx.f.value == null ? "—" : `${fmtNum(ctx.f.value, 1)}°`, "mdi:sun-thermometer-outline", v.color("feels_like", ctx.f.raw, ctx.tColor, ctx.f.src), "", { derived: ctx.feelsDerived })}
-    ${v.tile("temp_high", v.label("temp_high", t("tile.temp_high")), ctx.high, ctx.hi.value == null ? "—" : `${Math.round(ctx.hi.value)}°`, "mdi:thermometer-high", "orange")}
-    ${v.tile("temp_low", v.label("temp_low", t("tile.temp_low")), ctx.low, ctx.lo.value == null ? "—" : `${Math.round(ctx.lo.value)}°`, "mdi:thermometer-low", "blue")}
-    ${v.tile("humidity", v.label("humidity", t("tile.humidity")), ctx.humidity, ctx.h == null ? "—" : `${Math.round(ctx.h)}${esc(v.unitStr("humidity", ctx.humidity, "%"))}`, "mdi:water-percent", v.color("humidity", ctx.h, "blue"), v.histSpark("humidity"))}
-    ${v.tile("dew_point", v.label("dew_point", t("tile.dew_point")), ctx.dew, ctx.d.value == null ? "—" : `${fmtNum(ctx.d.value, 1)}°`, "mdi:molecule", v.color("dew_point", ctx.d.raw, "blue", ctx.d.src), "", { derived: ctx.dewDerived })}
-  </div>`;
-  return v.wrapSection("conditions", ctx.compact, body);
-};
 function item(v, cls, id, when, f, tempUnit) {
   const target = v.config.unit_system || "native";
   const hi = f.temperature != null ? convertValue(f.temperature, tempUnit, target) : null;
@@ -2685,10 +2806,12 @@ function hourly(v) {
 }
 const renderForecast = (v, ctx) => {
   const showDaily = !!v.config.show_forecast;
+  const slim = ctx.compact && !v.wantSection("forecast");
+  if (slim && !showDaily && v.config.show_hourly_forecast !== true) return "";
   const hourlyExplicit = v.config.show_hourly_forecast === true;
   if (!showDaily && !v.wantHourly() && !hourlyExplicit) return "";
   const { t } = v;
-  const hourlyHtml = hourly(v);
+  const hourlyHtml = slim && showDaily ? "" : hourly(v);
   const id = v.config.weather_entity;
   let body;
   if (!id) {
@@ -3070,8 +3193,199 @@ function renderChips(v, ctx, expanded) {
     ${extra.length ? `<div class="chips-extra" id="chips-extra" ${expanded ? "" : "hidden"}>${extra.map(chip).join("")}</div>` : ""}
   </div>`;
 }
+const RAYS = [0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<path d="M32 6.5v6" transform="rotate(${a} 32 32)"/>`).join("");
+const SUN = `<g class="wi-rays">${RAYS}</g><circle class="wi-sun" cx="32" cy="32" r="13"/>`;
+const MOON = `<path class="wi-moon" d="M50 38.5A20 20 0 1 1 27.5 13 16 16 0 0 0 50 38.5z"/>`;
+const CLOUD = `<path class="wi-cloud" d="M18.5 49a10.5 10.5 0 0 1-1.3-20.9 15 15 0 0 1 28.6-2.9A12 12 0 0 1 46.5 49z"/>`;
+const BACK_CLOUD = `<g transform="translate(20 -1) scale(.68)"><path class="wi-cloud-back" d="M18.5 49a10.5 10.5 0 0 1-1.3-20.9 15 15 0 0 1 28.6-2.9A12 12 0 0 1 46.5 49z"/></g>`;
+const at = (x, y, s, body) => `<g transform="translate(${x} ${y}) scale(${s})">${body}</g>`;
+const raised = (body) => at(0, -8, 1, body);
+const DROPS = `<g class="wi-drop"><path d="M22 47l-3 8"/><path d="M33 47l-3 8"/><path d="M44 47l-3 8"/></g>`;
+const FLAKES = `<g class="wi-flake"><circle cx="21" cy="49" r="2.2"/><circle cx="32" cy="54" r="2.2"/><circle cx="43" cy="49" r="2.2"/></g>`;
+const BOLT = `<path class="wi-bolt" d="M35 36l-9 13h6.5l-2.5 10 10-14h-6.5z"/>`;
+const FOG = `<g class="wi-line"><path d="M14 48h36"/><path d="M20 55h24"/></g>`;
+const WIND = `<g class="wi-line wi-wind"><path d="M8 26h31a6.5 6.5 0 1 0-6.5-6.5"/><path d="M8 35h42a6.5 6.5 0 1 1-6.5 6.5"/><path d="M8 44h20a5.5 5.5 0 1 1-5.5 5.5"/></g>`;
+const THERMOMETER = `<path class="wi-line" fill="none" d="M37 37V14a5 5 0 0 0-10 0v23a10 10 0 1 0 10 0z"/><circle class="wi-sun" cx="32" cy="45" r="5"/>`;
+const ALERT = `<circle class="wi-line" fill="none" cx="32" cy="32" r="21"/><path class="wi-line" d="M32 21v13"/><path class="wi-line" d="M32 42v.1"/>`;
+const PARTLY_DAY = at(17, -3, 0.72, SUN) + CLOUD;
+const PARTLY_NIGHT = at(27, -7, 0.74, MOON) + CLOUD;
+const ART = {
+  "clear-day": SUN,
+  "clear-night": MOON,
+  "partly-day": PARTLY_DAY,
+  "partly-night": PARTLY_NIGHT,
+  day: PARTLY_DAY,
+  night: MOON,
+  cloudy: BACK_CLOUD + CLOUD,
+  fog: raised(CLOUD) + FOG,
+  rain: raised(CLOUD) + DROPS,
+  storm: raised(CLOUD) + BOLT,
+  snow: raised(CLOUD) + FLAKES,
+  wind: WIND,
+  alert: ALERT,
+  unknown: THERMOMETER
+};
+function weatherIcon(sky) {
+  return `<svg class="hero-art" data-morph-key="art-${sky}" viewBox="0 0 64 64" aria-hidden="true" focusable="false">${ART[sky]}</svg>`;
+}
+const degrees = (n) => n == null ? "—" : `${Math.round(n)}°`;
+function statusChip(v, s) {
+  if (!s.updated) return "";
+  const { t } = v;
+  return `<div class="status-chip ${s.stale ? "warn" : ""}" role="status" title="${esc(s.stale ? t("status.stale_title") : t("status.updated_title"))}">
+    <span class="status-dot" aria-hidden="true"></span>
+    ${esc(s.stale ? t("status.stale", { when: s.updated }) : s.updated)}
+  </div>`;
+}
+function caption(v, ctx) {
+  const slug = ctx.sky.condition;
+  const key = `condition.${slug}`;
+  const words = slug && hasKey(key) ? v.t(key) : "";
+  if (ctx.raining) {
+    const rate = `${fmtNum(ctx.rr.value, 2)} ${v.unitStr("rain_rate", ctx.rate, ctx.rr.unit || "in/h")}`;
+    return slug === "rainy" ? v.t("header.raining", { rate }) : `${words} · ${rate}`;
+  }
+  return words || v.t("header.live");
+}
+function detail(v, key, label, st, value, derived = false) {
+  if (!st && !v.config.show_empty) return "";
+  const shown = derived ? v.t("derived.suffix", { label }) : label;
+  return `<button class="hero-detail${derived ? " derived" : ""}" data-key="${key}" data-entity="${esc(st?.entity_id || "")}"${derived ? ` data-derived="1" title="${esc(v.t("derived.title"))}"` : ""} ${st ? "" : "disabled"} aria-label="${esc(`${shown}: ${degrees(value)}`)}">
+    <span aria-hidden="true">${esc(label)} <b>${degrees(value)}</b></span>
+  </button>`;
+}
+function glance(v, ctx) {
+  const { t } = v;
+  const pressureDigits = /inhg/i.test(v.conv(ctx.pressure, "inHg").unit) ? 2 : 0;
+  const humidity = {
+    key: "humidity",
+    label: t("tile.humidity"),
+    st: ctx.humidity,
+    icon: "mdi:water-percent",
+    color: v.color("humidity", ctx.h, "blue"),
+    show: true,
+    value: ctx.h == null ? "—" : `${Math.round(ctx.h)}${v.unitStr("humidity", ctx.humidity, "%")}`
+  };
+  const dew = {
+    key: "dew_point",
+    label: t("tile.dew_point"),
+    st: ctx.dew,
+    icon: "mdi:thermometer-water",
+    color: v.color("dew_point", ctx.d.raw, "blue", ctx.d.src),
+    show: ctx.showConditions,
+    value: ctx.d.value == null ? "—" : `${fmtNum(ctx.d.value, 1)}°`,
+    derived: ctx.dewDerived
+  };
+  const wind = {
+    key: "wind_speed",
+    label: `${t("section.wind")}${ctx.card ? ` · ${ctx.card}` : ""}`,
+    st: ctx.wind,
+    icon: "mdi:weather-windy",
+    color: v.color("wind_speed", ctx.ws.raw, "teal", ctx.ws.src || "mph"),
+    show: ctx.showWind,
+    value: v.fmt("wind_speed", ctx.wind, (ctx.ws.value ?? 0) < 10 ? 1 : 0, "mph")
+  };
+  const rain = {
+    key: "rain_today",
+    label: t("glance.rain_today"),
+    st: ctx.today,
+    icon: "mdi:weather-rainy",
+    color: (v.conv(ctx.today).raw ?? 0) > 0 ? "cyan" : "grey",
+    show: ctx.showRain,
+    value: v.fmt("rain_today", ctx.today, 2, "in")
+  };
+  const uv = {
+    key: "uv",
+    label: t("tile.uv"),
+    st: ctx.uv,
+    icon: "mdi:weather-sunny-alert",
+    color: ctx.uvm.color,
+    show: ctx.showSun,
+    value: ctx.uvn == null ? "—" : fmtNum(ctx.uvn, 0)
+  };
+  const pressure = {
+    key: "pressure",
+    label: t("tile.pressure"),
+    st: ctx.pressure,
+    icon: "mdi:gauge",
+    color: "teal",
+    show: ctx.showMore,
+    value: v.fmt("pressure", ctx.pressure, pressureDigits, "inHg")
+  };
+  const order = ctx.compact ? [humidity, wind, rain, ...(ctx.uvn ?? 0) >= 1 ? [uv, pressure] : [pressure, uv], dew] : [humidity, dew, wind, rain, uv, pressure];
+  const cells = order.filter((g) => g.show && (g.st || v.config.show_empty)).slice(0, 4);
+  if (!cells.length) return "";
+  return `<div class="glance" role="group" aria-label="${esc(t("chips.region"))}">${cells.map((g) => {
+    const label = v.label(g.key, g.label);
+    const shown = g.derived ? t("derived.suffix", { label }) : label;
+    return `<button class="glance-item${g.derived ? " derived" : ""}" data-key="${g.key}" data-entity="${esc(g.st?.entity_id || "")}"${g.derived ? ` data-derived="1" title="${esc(t("derived.title"))}"` : ""} ${g.st ? "" : "disabled"} aria-label="${esc(`${shown}: ${g.value}`)}">
+        <ha-icon icon="${g.icon}" style="color:${iconColorVar(g.color)}" aria-hidden="true"></ha-icon>
+        <span class="glance-value" aria-hidden="true">${esc(g.value)}</span>
+        <span class="glance-label" aria-hidden="true">${esc(label)}</span>
+      </button>`;
+  }).join("")}</div>`;
+}
+function renderHero(v, ctx, status) {
+  const { t } = v;
+  const [whole, tenth] = ctx.t.value == null ? ["—", ""] : (Math.round(ctx.t.value * 10) / 10 || 0).toFixed(1).split(".");
+  const separator = fmtNum(0.5, 1).charAt(1);
+  const unit = ctx.tempUnit || "°";
+  const said = ctx.t.value == null ? "—" : `${fmtNum(ctx.t.value, 1)}${unit}`;
+  const words = caption(v, ctx);
+  const custom = v.config.labels?.temperature;
+  const spark = v.config.show_history_sparklines === false ? "" : historyAreaSpark(v.history.temperature || []);
+  return `<div class="hero">
+    <div class="header">
+      <h2 class="title">${esc(status.name)}</h2>
+      ${statusChip(v, status)}
+    </div>
+    <button class="hero-now" data-key="temperature" data-entity="${esc(ctx.temp?.entity_id || "")}" aria-label="${esc(`${v.label("temperature", t("tile.temperature"))}: ${said}, ${words}`)}">
+      <span class="hero-text" aria-hidden="true">
+        ${custom ? `<span class="hero-label">${esc(custom)}</span>` : ""}
+        <span class="hero-temp"><span class="hero-whole">${esc(whole.replace("-", "−"))}</span>${ctx.t.value == null ? "" : `<span class="hero-frac"><span class="hero-unit">${esc(unit)}</span><span class="hero-tenth">${esc(separator + tenth)}</span></span>`}</span>
+        <span class="hero-caption">${esc(words)}</span>
+      </span>
+      ${weatherIcon(ctx.sky.sky)}
+    </button>
+    <div class="hero-details">
+      ${detail(v, "feels_like", v.label("feels_like", t("tile.feels_like")), ctx.feels, ctx.f.value, ctx.feelsDerived)}
+      ${detail(v, "temp_high", v.label("temp_high", t("tile.temp_high")), ctx.high, ctx.hi.value)}
+      ${detail(v, "temp_low", v.label("temp_low", t("tile.temp_low")), ctx.low, ctx.lo.value)}
+    </div>
+    ${spark ? `<div class="hero-spark" style="color:${ctx.tColor === "grey" ? "var(--mws-accent)" : iconColorVar(ctx.tColor)}" aria-hidden="true">${spark}</div>` : ""}
+    ${glance(v, ctx)}
+  </div>`;
+}
+function renderCompactNotice(v, ctx) {
+  const { t } = v;
+  const notes = [];
+  let entity = "";
+  if (ctx.showHealth && v.hass) {
+    const report = healthReport(v.hass, v.config.entities, {
+      prefix: v.config.prefix,
+      staleMinutes: Number.isFinite(Number(v.config.stale_minutes)) ? Number(v.config.stale_minutes) : 30,
+      batteryEntities: batteryList(v.config.battery_entities),
+      batteryThreshold: v.config.battery_warning_threshold
+    });
+    const low = report.batteries.filter((b) => b.low);
+    for (const b of low) notes.push(`${b.name}: ${b.level == null ? t("health.battery_low") : `${Math.round(b.level)}%`}`);
+    const silent = [...report.offline, ...report.stale];
+    if (silent.length) notes.push(t(report.freshnessKnown ? "health.reporting" : "health.online", { ok: report.ok, total: report.total }));
+    entity = low[0]?.entityId || silent[0]?.entityId || "";
+  }
+  if (!notes.length && ctx.showBattery && ctx.batt?.low) {
+    notes.push(v.label("battery", t("battery.low")));
+    entity = ctx.battery?.entity_id || "";
+  }
+  if (!notes.length) return "";
+  return `<button class="compact-notice" data-key="health" data-entity="${esc(entity)}">
+    <ha-icon icon="mdi:alert-circle-outline" aria-hidden="true"></ha-icon>
+    <span>${esc(notes.join(" · "))}</span>
+  </button>`;
+}
 const SECTION_RENDERERS = {
-  conditions: renderConditions,
+  // Current conditions are the hero, which is always first.
+  conditions: () => "",
   wind: renderWind,
   rain: renderRain,
   sun: renderSun,
@@ -3139,19 +3453,19 @@ const CARD_STYLES = `
     background: var(--mws-surface);
   }
   .alert.sev-red {
-    background: color-mix(in srgb, var(--error-color, #f44336) 14%, transparent);
+    background: color-mix(in srgb, var(--error-color, #f44336) 14%, var(--ha-card-background, var(--card-background-color, #fff)));
     border-color: color-mix(in srgb, var(--error-color, #f44336) 40%, transparent);
   }
   .alert.sev-orange {
-    background: color-mix(in srgb, var(--orange-color, #ff9800) 14%, transparent);
+    background: color-mix(in srgb, var(--orange-color, #ff9800) 14%, var(--ha-card-background, var(--card-background-color, #fff)));
     border-color: color-mix(in srgb, var(--orange-color, #ff9800) 40%, transparent);
   }
   .alert.sev-amber {
-    background: color-mix(in srgb, var(--warning-color, #ffc107) 14%, transparent);
+    background: color-mix(in srgb, var(--warning-color, #ffc107) 14%, var(--ha-card-background, var(--card-background-color, #fff)));
     border-color: color-mix(in srgb, var(--warning-color, #ffc107) 40%, transparent);
   }
   .alert.sev-blue {
-    background: color-mix(in srgb, var(--info-color, var(--blue-color, #2196f3)) 14%, transparent);
+    background: color-mix(in srgb, var(--info-color, var(--blue-color, #2196f3)) 14%, var(--ha-card-background, var(--card-background-color, #fff)));
     border-color: color-mix(in srgb, var(--blue-color, #2196f3) 35%, transparent);
   }
   .alert-title { font-weight: 700; }
@@ -3166,26 +3480,19 @@ const CARD_STYLES = `
 
   .header {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    padding: 2px 2px 10px;
+    flex-wrap: wrap;
+    gap: 6px 12px;
   }
-  ha-card.compact .header { padding: 0 0 6px; }
-  .header-main { min-width: 0; flex: 1; }
   .title {
-    font-weight: 650;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-weight: 600;
     font-size: 15px;
     letter-spacing: 0.01em;
-    color: var(--primary-text-color);
     line-height: 1.25;
-  }
-  ha-card.compact .title { font-size: 13.5px; }
-  .subtitle {
-    font-size: 12.5px;
-    color: var(--secondary-text-color);
-    margin-top: 3px;
-    line-height: 1.35;
+    color: var(--primary-text-color);
   }
   .status-chip {
     flex-shrink: 0;
@@ -3215,69 +3522,219 @@ const CARD_STYLES = `
   }
   .status-chip.warn .status-dot { background: var(--warning-color, #ff9800); }
 
+  /* --- Hero: current conditions ------------------------------------------ */
   .hero {
+    container: mws-hero / inline-size;
+    position: relative;
+  }
+  .hero button {
+    border: 0;
+    background: none;
+    color: inherit;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .hero button[disabled] { opacity: 0.45; cursor: default; }
+  .hero .hero-now {
     display: flex;
     align-items: center;
-    gap: 14px;
+    justify-content: space-between;
+    gap: 12px;
     width: 100%;
-    border: 0;
-    background: linear-gradient(
-      135deg,
-      color-mix(in srgb, var(--mws-primary) 14%, transparent),
-      var(--mws-surface-strong) 55%,
-      transparent
-    );
-    color: inherit;
-    text-align: left;
-    padding: 12px 12px 14px;
-    margin: 0 0 6px;
+    padding: 14px 0 6px;
     border-radius: var(--mws-radius);
-    cursor: pointer;
+  }
+  .hero-text { display: grid; min-width: 0; }
+  .hero-label { font-size: 12.5px; color: var(--secondary-text-color); }
+  .hero-temp {
+    display: flex;
+    align-items: stretch;
+    font-size: 84px;
+    font-weight: 300;
+    line-height: 0.95;
+    letter-spacing: -0.045em;
+    font-variant-numeric: lining-nums;
+  }
+  .hero-frac {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    margin-left: 0.08em;
+    padding: 0.1em 0 0.09em;
+    font-size: 1em;
+    letter-spacing: 0;
+  }
+  .hero-unit, .hero-tenth { font-size: 24px; line-height: 1; font-weight: 400; }
+  .hero-tenth { color: var(--secondary-text-color); }
+  .hero-caption {
+    margin-top: 8px;
+    font-size: 19px;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+  }
+  .hero-art { flex: 0 0 auto; width: 124px; height: 124px; overflow: visible; }
+  .hero-details { display: flex; flex-wrap: wrap; gap: 0 16px; }
+  .hero .hero-detail {
+    padding: 4px 0;
+    font-size: 13.5px;
+    color: var(--secondary-text-color);
+    border-radius: 6px;
+  }
+  .hero-detail b { font-weight: 600; color: var(--primary-text-color); font-variant-numeric: tabular-nums; }
+  .hero-detail.derived, .glance-item.derived .glance-label { font-style: italic; }
+  .hero-detail.derived b { font-style: normal; }
+  .hero-spark { height: 46px; margin: 6px calc(-1 * var(--mws-pad)) 0; }
+  .hero-spark svg { display: block; width: 100%; height: 100%; }
+  .hero-area { fill: currentColor; opacity: 0.13; }
+  .hero-line {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+    opacity: 0.85;
+  }
+  .glance {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    margin: 0 calc(-1 * var(--mws-pad));
+    padding: 4px calc(var(--mws-pad) - 8px);
+    background: color-mix(in srgb, var(--primary-text-color) 4%, transparent);
+    border-block: 1px solid var(--mws-border);
+  }
+  .hero .glance-item {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 3px 5px;
+    min-width: 0;
+    padding: 9px 8px;
+    border-radius: var(--mws-radius-sm);
     transition: background 140ms ease;
   }
-  .hero:hover { background: var(--mws-surface-strong); }
-  ha-card.compact .hero { padding: 8px 10px 10px; gap: 10px; margin-bottom: 4px; }
-  .hero-icon { --mdc-icon-size: 38px; }
-  ha-card.compact .hero-icon { --mdc-icon-size: 28px; }
-  .hero-text { flex: 1; min-width: 0; }
-  .hero-primary {
-    font-size: 34px;
-    font-weight: 650;
-    letter-spacing: -0.03em;
-    line-height: 1;
+  .hero .glance-item:hover:not([disabled]) { background: var(--mws-surface-strong); }
+  .glance-item ha-icon { --mdc-icon-size: 16px; display: flex; }
+  .glance-value {
+    font-size: 15.5px;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
-  ha-card.compact .hero-primary { font-size: 26px; }
-  .hero-secondary {
-    font-size: 12.5px;
+  .glance-label {
+    grid-column: 1 / -1;
+    font-size: 11.5px;
+    line-height: 1.2;
     color: var(--secondary-text-color);
-    margin-top: 4px;
   }
-  .hero-spark {
-    color: var(--mws-accent);
-    opacity: 0.9;
+  @container mws-hero (max-width: 400px) {
+    .hero-temp { font-size: 72px; }
+    .hero-unit, .hero-tenth { font-size: 20px; }
+    .hero-art { width: 104px; height: 104px; }
+    .glance { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @container mws-hero (max-width: 270px) {
+    .hero-temp { font-size: 56px; }
+    .hero-unit, .hero-tenth { font-size: 17px; }
+    .hero-caption { font-size: 16px; }
+    .hero-art { width: 76px; height: 76px; }
   }
 
-  .section {
-    margin-top: 4px;
-    padding-top: 8px;
+  ha-card.compact .hero .hero-now { padding-top: 6px; }
+  ha-card.compact .hero-temp { font-size: 64px; }
+  ha-card.compact .hero-unit, ha-card.compact .hero-tenth { font-size: 19px; }
+  ha-card.compact .hero-caption { font-size: 16px; margin-top: 4px; }
+  ha-card.compact .hero-art { width: 92px; height: 92px; }
+  ha-card.compact .hero-spark { display: none; }
+  ha-card.compact .glance { margin-top: 8px; border-bottom: 0; }
+  ha-card.compact .glance:last-child { margin-bottom: 0; }
+  .compact-notice {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    padding: 8px 0 4px;
+    border: 0;
+    background: none;
+    color: var(--primary-text-color);
+    font: inherit;
+    font-size: 12.5px;
+    text-align: left;
+    cursor: pointer;
   }
-  .section + .section {
-    border-top: 1px solid var(--mws-border);
-    margin-top: 10px;
-    padding-top: 10px;
+  .compact-notice ha-icon { --mdc-icon-size: 16px; display: flex; color: var(--warning-color, #ff9800); }
+
+  /* Layered weather artwork */
+  .wi-sun { fill: var(--amber-color, #ffc107); }
+  .wi-rays { stroke: var(--amber-color, #ffc107); stroke-width: 3.4; stroke-linecap: round; }
+  .wi-moon { fill: color-mix(in srgb, var(--amber-color, #ffc107) 45%, #e8ecf6); }
+  .wi-cloud { fill: color-mix(in srgb, var(--blue-color, #2196f3) 26%, #f4f7fb); }
+  .wi-cloud-back { fill: color-mix(in srgb, var(--blue-color, #2196f3) 32%, #98a5b5); }
+  .wi-drop, .wi-line { stroke-linecap: round; stroke-linejoin: round; stroke-width: 3.4; fill: none; }
+  .wi-drop { stroke: var(--blue-color, #2196f3); }
+  .wi-line { stroke: color-mix(in srgb, var(--primary-text-color) 55%, transparent); }
+  .wi-wind { stroke: var(--teal-color, #009688); }
+  .wi-flake { fill: var(--cyan-color, #00bcd4); }
+  .wi-bolt { fill: var(--amber-color, #ffc107); }
+
+  /* The sky tints the top of the card; follows the seasonal_skins switch. */
+  ha-card[class*="sky-"] { position: relative; isolation: isolate; }
+  ha-card[class*="sky-"]::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 auto;
+    height: min(100%, 330px);
+    background: linear-gradient(165deg, var(--mws-sky-a), var(--mws-sky-b) 60%, transparent);
+    mask-image: linear-gradient(#000 35%, transparent);
+    -webkit-mask-image: linear-gradient(#000 35%, transparent);
+    pointer-events: none;
+    --mws-sky-a: color-mix(in srgb, var(--blue-color, #2196f3) 26%, transparent);
+    --mws-sky-b: color-mix(in srgb, var(--cyan-color, #00bcd4) 10%, transparent);
   }
+  ha-card.sky-clear-day::before {
+    --mws-sky-a: color-mix(in srgb, var(--blue-color, #2196f3) 34%, transparent);
+    --mws-sky-b: color-mix(in srgb, var(--amber-color, #ffc107) 16%, transparent);
+  }
+  ha-card:is(.sky-clear-night, .sky-partly-night, .sky-night)::before {
+    --mws-sky-a: color-mix(in srgb, #3f51b5 42%, transparent);
+    --mws-sky-b: color-mix(in srgb, var(--purple-color, #9c27b0) 14%, transparent);
+  }
+  ha-card:is(.sky-cloudy, .sky-fog, .sky-wind)::before {
+    --mws-sky-a: color-mix(in srgb, #78909c 36%, transparent);
+    --mws-sky-b: color-mix(in srgb, #90a4ae 14%, transparent);
+  }
+  ha-card.sky-rain::before {
+    --mws-sky-a: color-mix(in srgb, #456a92 46%, transparent);
+    --mws-sky-b: color-mix(in srgb, var(--blue-color, #2196f3) 16%, transparent);
+  }
+  ha-card.sky-storm::before {
+    --mws-sky-a: color-mix(in srgb, #4a4f86 50%, transparent);
+    --mws-sky-b: color-mix(in srgb, var(--purple-color, #9c27b0) 18%, transparent);
+  }
+  ha-card.sky-snow::before {
+    --mws-sky-a: color-mix(in srgb, var(--cyan-color, #00bcd4) 26%, transparent);
+    --mws-sky-b: color-mix(in srgb, #b0bec5 20%, transparent);
+  }
+  ha-card:is(.sky-unknown, .sky-alert)::before { display: none; }
+
+  .section { padding-top: 18px; }
   .section-label {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    padding: 0 4px 8px;
-    color: var(--secondary-text-color);
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--primary-text-color);
   }
+  .secondary .section-label { font-size: 13px; letter-spacing: 0; color: var(--secondary-text-color); }
+  ha-card.compact .section { padding-top: 10px; }
 
   .grid {
     display: grid;
@@ -3480,6 +3937,38 @@ const CARD_STYLES = `
     margin-top: 2px;
   }
 
+  .fday ha-icon, .fhour ha-icon { display: flex; justify-content: center; }
+
+  /* Supporting sections: quiet rows instead of boxed tiles. */
+  ha-card .secondary .grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 132px), 1fr));
+    gap: 2px 10px;
+  }
+  ha-card .secondary .tile {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "icon value spark" "icon label spark";
+    align-content: center;
+    gap: 1px 10px;
+    min-height: 46px;
+    padding: 5px 4px;
+    border: 0;
+    background: none;
+    text-align: left;
+  }
+  ha-card .secondary .tile ha-icon {
+    grid-area: icon;
+    align-self: center;
+    display: flex;
+    --mdc-icon-size: 18px;
+    padding: 8px;
+    border-radius: 50%;
+    background: color-mix(in srgb, currentColor 14%, transparent);
+  }
+  ha-card .secondary .tile-value { grid-area: value; align-self: end; text-align: left; font-weight: 600; }
+  ha-card .secondary .tile-label { grid-area: label; text-align: left; font-size: 11.5px; }
+  ha-card .secondary .tile .hist-spark { grid-area: spark; align-self: center; width: 44px; height: auto; margin: 0; opacity: 0.8; }
+
   .chips-bar {
     display: flex;
     flex-direction: column;
@@ -3678,41 +4167,15 @@ const CARD_STYLES = `
     --mws-primary: var(--blue-color, #42a5f5);
     --mws-accent: var(--cyan-color, #26c6da);
   }
-  ha-card.cond-rain {
-    box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--blue-color, #2196f3) 55%, transparent);
-  }
-  ha-card.cond-storm {
-    box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--purple-color, #9c27b0) 55%, transparent);
-  }
-  ha-card.cond-snow {
-    box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--cyan-color, #00bcd4) 55%, transparent);
-  }
-  ha-card.cond-clear .hero-icon {
-    filter: drop-shadow(0 0 10px color-mix(in srgb, var(--mws-accent) 45%, transparent));
-  }
 
   @media (max-width: 520px) {
     .grid, .wind-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .wind-row, .wind-row.with-rose { grid-template-columns: 1fr; }
-    .header {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 8px;
-    }
-    .header-main {
-      flex: none;
-      width: 100%;
-      min-width: 0;
-    }
-    .status-chip {
-      width: fit-content;
-      max-width: 100%;
-    }
   }
 
   /* --- 0.9: headings, focus, motion ------------------------------------- */
   h2.title, h3.section-label { margin: 0; }
-  h3.section-label { padding: 0 4px 8px; }
+  h3.section-label { padding: 0 0 8px; }
   .compass, .wind-rose, .precip-timeline, .battery, .fday, .fhour { cursor: pointer; }
   button:focus-visible,
   [role="button"]:focus-visible,
@@ -4110,23 +4573,31 @@ const _MushroomWeatherStationCard = class _MushroomWeatherStationCard extends HT
     const title = this.t(`section.${id}`);
     const heading = compact ? "" : `<h3 class="section-label" id="sec-${id}"><span>${esc(title)}</span></h3>`;
     const labelAttr = compact ? `aria-label="${esc(title)}"` : `aria-labelledby="sec-${id}"`;
-    return `<section class="section" data-section="${id}" ${labelAttr}>${heading}${body}</section>`;
+    return `<section class="section ${PRIMARY_SECTIONS.has(id) ? "primary" : "secondary"}" data-section="${id}" ${labelAttr}>${heading}${body}</section>`;
   }
   historyHours() {
     return Math.min(48, Math.max(6, Number(this._config?.history_hours) || 24));
   }
+  wantSection(id) {
+    if (this._config?.layout !== "compact") return true;
+    const extra = this._config.compact_sections;
+    return Array.isArray(extra) && extra.includes(id);
+  }
   wantHourly() {
     if (!this._config?.weather_entity) return false;
+    if (!this.wantSection("forecast")) {
+      return this._config.show_hourly_forecast === true && !this._config.show_forecast;
+    }
     return this._config.show_hourly_forecast !== false;
   }
   wantPrecipTimeline() {
-    return this._config?.show_precip_timeline !== false && !this._config?.hide_rain;
+    return this.wantSection("rain") && this._config?.show_precip_timeline !== false && !this._config?.hide_rain;
   }
   wantComfort() {
-    return this._config?.show_comfort !== false && !this._config?.hide_comfort;
+    return this.wantSection("comfort") && this._config?.show_comfort !== false && !this._config?.hide_comfort;
   }
   wantRecords() {
-    return this._config?.show_records !== false && !this._config?.hide_records;
+    return this.wantSection("records") && this._config?.show_records !== false && !this._config?.hide_records;
   }
   _sectionVisible(hideKey, states) {
     if (this._config?.[hideKey]) return false;
@@ -4680,7 +5151,7 @@ const _MushroomWeatherStationCard = class _MushroomWeatherStationCard extends HT
   async _ensureHistory() {
     if (!this._hass || !this._config) return;
     const needSparks = this._config.show_history_sparklines !== false;
-    const needRose = this._config.show_wind_rose !== false;
+    const needRose = this.wantSection("wind") && this._config.show_wind_rose !== false;
     const needPrecip = this.wantPrecipTimeline();
     const needComfort = this.wantComfort();
     if (!needSparks && !needRose && !needPrecip && !needComfort) return;
@@ -4972,9 +5443,21 @@ const _MushroomWeatherStationCard = class _MushroomWeatherStationCard extends HT
     const staleMinutes = Number.isFinite(staleLimit) ? staleLimit : 30;
     const isStale = ageMs != null && staleMinutes > 0 && ageMs > staleMinutes * 6e4;
     const updatedLabel = ageMs == null ? null : relativeTime(new Date(Date.now() - ageMs), language);
-    const heroIcon = raining ? (rr.raw ?? 0) >= 0.3 ? "mdi:weather-pouring" : "mdi:weather-rainy" : uvn != null && uvn >= 6 ? "mdi:weather-sunny" : uvn != null && uvn >= 1 ? "mdi:weather-partly-cloudy" : "mdi:weather-night";
+    const weatherSt = entityState(hass, this._config.weather_entity);
+    const wm2 = (st) => /^w\b/i.test(unitOf(st) || "W") ? num(st?.state) : null;
+    const sky = resolveCondition({
+      raining,
+      rateInH: rr.raw == null ? null : convertValue(rr.raw, rr.src || "in/h", "imperial").value,
+      weather: weatherSt?.state,
+      sun: sun?.state,
+      elevation: num(sun?.attributes?.elevation),
+      uv: uvn,
+      irradiance: wm2(irr),
+      illuminance: num(lux?.state)
+    });
     const ctx = {
       compact,
+      sky,
       showConditions: this._sectionVisible("hide_conditions", [temp, feels, humidity, dew, high, low]),
       showWind: this._sectionVisible("hide_wind", [wind, gust, maxGust, wdir]),
       showRain: this._sectionVisible("hide_rain", [rate, today, event, week, month, year, lastRain]),
@@ -5051,54 +5534,21 @@ const _MushroomWeatherStationCard = class _MushroomWeatherStationCard extends HT
       tempUnit: this.unitStr("temperature", temp, tc.unit || "°")
     };
     const showBody = layout !== "chips";
-    const showExtra = layout === "full" || compact;
     const missing = !temp && !this._config.entities?.temperature;
     const showUpdated = this._config.show_updated !== false;
-    const subtitleBits = [];
-    subtitleBits.push(raining ? t("header.raining", { rate: `${fmtNum(rr.value, 2)} ${this.unitStr("rain_rate", rate, rr.unit || "in/h")}` }) : t("header.live"));
-    if (hi.value != null || lo.value != null) {
-      subtitleBits.push(t("header.hilo", {
-        hi: hi.value == null ? "—" : Math.round(hi.value),
-        lo: lo.value == null ? "—" : Math.round(lo.value)
-      }));
-    }
     const order = normalizeSectionOrder(this._config.section_order);
-    const sectionsHtml = showExtra ? order.map((sid) => SECTION_RENDERERS[sid](this, ctx)).join("") : "";
-    const weatherSt = entityState(hass, this._config.weather_entity);
+    const sectionsHtml = showBody ? order.filter((sid) => this.wantSection(sid) || sid === "forecast").map((sid) => SECTION_RENDERERS[sid](this, ctx)).join("") : "";
     const skinOn = this._config.seasonal_skins !== false;
     const season = currentSeason(/* @__PURE__ */ new Date(), this._config.hemisphere === "south" ? "south" : "north");
-    const skinClass = skinOn ? seasonalSkinClasses(season, weatherSt?.state || (raining ? "rainy" : null)) : "";
+    const skinClass = skinOn ? `${seasonalSkinClasses(season, sky.condition)} sky-${sky.sky}` : "";
     const layoutClass = compact ? "compact" : layout === "chips" ? "chips-layout" : layout;
-    const heroSecondary = [
-      f.value != null ? t("header.feels", { v: Math.round(f.value) }) : "",
-      h != null ? t("header.rh", { v: Math.round(h) }) : ""
-    ].filter(Boolean).join(" · ");
-    const heroValue = tc.value == null ? "—" : `${Math.round(tc.value)}°`;
     const setupHint = esc(t("hint.setup")).replace("{prefix}", "<code>prefix</code>").replace("{example}", "<code>ws</code>");
     const inner = `
       ${layout === "chips" ? renderChips(this, ctx, this._chipsExpanded) : ""}
       ${showBody ? `
         ${renderAlerts(this)}
-        <div class="header">
-          <div class="header-main">
-            <h2 class="title">${esc(name)}</h2>
-            <div class="subtitle">${esc(subtitleBits.join(" · "))}</div>
-          </div>
-          ${showUpdated && updatedLabel ? `
-            <div class="status-chip ${isStale ? "warn" : ""}" role="status" title="${esc(isStale ? t("status.stale_title") : t("status.updated_title"))}">
-              <span class="status-dot" aria-hidden="true"></span>
-              ${esc(isStale ? t("status.stale", { when: updatedLabel }) : updatedLabel)}
-            </div>
-          ` : ""}
-        </div>
-        <button class="hero" data-key="temperature" data-entity="${esc(temp?.entity_id || "")}" aria-label="${esc(`${this.label("temperature", t("tile.temperature"))}: ${heroValue}${heroSecondary ? `, ${heroSecondary}` : ""}`)}">
-          <ha-icon icon="${heroIcon}" class="hero-icon" style="color:${iconColorVar(tColor)}" aria-hidden="true"></ha-icon>
-          <div class="hero-text" aria-hidden="true">
-            <div class="hero-primary">${heroValue}</div>
-            <div class="hero-secondary">${esc(heroSecondary)}</div>
-          </div>
-          <div class="hero-spark" aria-hidden="true">${this.histSpark("temperature")}</div>
-        </button>
+        ${renderHero(this, ctx, { name, updated: showUpdated ? updatedLabel : null, stale: isStale })}
+        ${compact && !this.wantSection("health") ? renderCompactNotice(this, ctx) : ""}
       ` : ""}
       ${sectionsHtml}
       ${missing && hass ? `<div class="hint">${setupHint}</div>` : ""}

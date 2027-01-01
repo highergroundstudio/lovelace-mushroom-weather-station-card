@@ -3,7 +3,6 @@ import type { SectionRenderer } from "../view";
 import { renderAir } from "./air";
 import { renderBattery } from "./battery";
 import { renderComfort } from "./comfort";
-import { renderConditions } from "./conditions";
 import { renderForecast } from "./forecast";
 import { renderHealth } from "./health";
 import { renderLightning } from "./lightning";
@@ -15,7 +14,8 @@ import { renderSun } from "./sun";
 import { renderWind } from "./wind";
 
 export const SECTION_RENDERERS: Record<SectionId, SectionRenderer> = {
-  conditions: renderConditions,
+  // Current conditions are the hero, which is always first.
+  conditions: () => "",
   wind: renderWind,
   rain: renderRain,
   sun: renderSun,
@@ -32,3 +32,4 @@ export const SECTION_RENDERERS: Record<SectionId, SectionRenderer> = {
 
 export { renderAlerts } from "./alerts";
 export { renderChips } from "./chips";
+export { renderCompactNotice, renderHero } from "./hero";
