@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Theme font everywhere** — the main temperature, tiles, chips and alerts are buttons, which browsers set in their own system font; they now use the dashboard font
+- **Rain stays blue** — rain bars, the precipitation timeline, the month progress bar and rain graphs no longer take the seasonal skin color
+- **Graph popup follows the seasonal skin**
+- **Gust tile shows its unit**
+- **Demo data** — sunrise, sunset, light, rain, highs and lows now agree with each other; screenshots are taken at a fixed time
 - **Setup help** — a card whose prefix matches no sensors now explains how to connect it and lists the stations it found in Home Assistant; a newly added card starts on a recognized station
 - **Offline notice** — when every sensor is unavailable, one notice with the time readings stopped replaces the blank hero, the "Live station" label and the long red sensor list; forecast and records stay
 - **Fixes** — the Station health warning icon did not exist and showed blank; an unavailable sensor no longer counts as a recent update in the status chip; an unavailable battery sensor is no longer shown as OK; more than four affected sensors start collapsed in Station health

@@ -186,20 +186,59 @@
 
     // Diurnal model: value at time t for a base/amplitude.
     const diurnal = (t, base, amp, phase = 15) => base + amp * Math.sin(((new Date(t).getHours() - phase + 6) / 24) * 2 * Math.PI);
+    // Hours since local midnight, for the sun and light readings.
+    const hourOf = (t) => { const d = new Date(t); return d.getHours() + d.getMinutes() / 60; };
+    const startOfDay = (t) => new Date(t).setHours(0, 0, 0, 0);
+    const SUNRISE = 6.8; // 6:48 AM
+    const SUNSET = 19.2; // 7:12 PM
+    const isDay = (t) => hourOf(t) >= SUNRISE && hourOf(t) < SUNSET;
+    const daylight = (t) => (isDay(t) ? Math.sin(((hourOf(t) - SUNRISE) / (SUNSET - SUNRISE)) * Math.PI) : 0);
+    /** Next time the local clock reads `h` (decimal hours), like sun.sun's next_rising / next_setting. */
+    function nextAt(h) {
+      const d = new Date(now);
+      d.setHours(Math.floor(h), Math.round((h % 1) * 60), 0, 0);
+      if (d.getTime() <= now) d.setDate(d.getDate() + 1);
+      return d.toISOString();
+    }
+
+    // One three-hour shower every four days; the latest ended six hours ago.
+    // Every rain reading below comes from it, so rate, totals and "last rain" agree.
+    const SHOWER_END = now - 6 * HOUR;
+    const SHOWER_LEN = 3 * HOUR;
+    const SHOWER_EVERY = 4 * 24 * HOUR;
+    const SHOWER_TOTAL = 0.24;
+    const rainRate = (t) => {
+      const into = (((t - SHOWER_END + SHOWER_LEN) % SHOWER_EVERY) + SHOWER_EVERY) % SHOWER_EVERY;
+      return into < SHOWER_LEN ? (SHOWER_TOTAL / 3) * (Math.PI / 2) * Math.sin((into / SHOWER_LEN) * Math.PI) : 0;
+    };
+    function rainBetween(start, end) {
+      const step = 5 * 60 * 1000;
+      let sum = 0;
+      for (let t = start + step / 2; t < end; t += step) sum += (rainRate(t) * step) / HOUR;
+      return sum;
+    }
+
     const models = {
       "sensor.ws_temperature": (t) => diurnal(t, 62, 11) + Math.sin(t / (5 * 86400000)) * 6,
       "sensor.ws_humidity": (t) => 60 - diurnal(t, 0, 18),
       "sensor.ws_wind_speed": (t) => Math.max(0, 6 + Math.sin(t / 7200000) * 4),
       "sensor.ws_wind_gust": (t) => Math.max(0, 11 + Math.sin(t / 5400000) * 7),
       "sensor.ws_relative_pressure": (t) => 30.0 + Math.sin(t / (3 * 86400000)) * 0.25,
-      "sensor.ws_precipitation_intensity": (t) => (Math.sin(t / 26000000) > 0.85 ? 0.3 : 0),
-      "sensor.ws_daily_rain": (t) => Math.max(0, Math.sin(t / 26000000) * 0.6),
-      "sensor.ws_uv_index": (t) => Math.max(0, diurnal(t, 2, 4, 13)),
+      "sensor.ws_precipitation_intensity": rainRate,
+      "sensor.ws_daily_rain": (t) => rainBetween(startOfDay(t), t),
+      "sensor.ws_uv_index": (t) => daylight(t) * 6,
       "sensor.ws_indoor_temperature": (t) => 71 + Math.sin(t / 9000000),
       "sensor.ws_co2": (t) => 620 + Math.sin(t / 11000000) * 140,
       "sensor.ws_pm25": (t) => 14 + Math.sin(t / 13000000) * 8,
       "sensor.ws_soil_moisture_1": (t) => 42 - ((t / 86400000) % 4) * 3,
     };
+
+    /** Lowest and highest modelled temperature between two times. */
+    function tempRange(start, end) {
+      const temps = [];
+      for (let t = start; t <= end; t += HOUR / 2) temps.push(models["sensor.ws_temperature"](t));
+      return { low: Math.round(Math.min(...temps)), high: Math.round(Math.max(...temps)) };
+    }
 
     function historyFor(id, start, end) {
       const model = models[id];
@@ -213,27 +252,35 @@
       const model = models[id];
       if (!model) return [];
       const step = period === "day" ? 86400000 : HOUR;
+      // Rain is too small for the jitter: it would dwarf the real readings.
+      const jitter = /rain|precipitation/.test(id) ? 0 : 0.4;
       const rows = [];
       for (let t = Math.floor(start / step) * step; t < end - step; t += step) {
         const samples = Array.from({ length: 6 }, (_, i) => model(t + (i * step) / 6));
         const mean = samples.reduce((a, b) => a + b, 0) / samples.length;
-        rows.push({ start: t, end: t + step, mean, min: Math.min(...samples) - rand() * 0.4, max: Math.max(...samples) + rand() * 0.4, state: samples[5] });
+        rows.push({ start: t, end: t + step, mean, min: Math.min(...samples) - rand() * jitter, max: Math.max(...samples) + rand() * jitter, state: samples[5] });
       }
       return rows;
     }
 
     function buildHass(language) {
+      const midnight = startOfDay(now);
+      const today = tempRange(midnight, now);
+      const dayTemps = (i) => {
+        const r = tempRange(midnight + i * 24 * HOUR, midnight + (i + 1) * 24 * HOUR);
+        return { temperature: r.high, templow: r.low };
+      };
       const daily = [
-        { datetime: new Date(now).toISOString(), condition: "sunny", temperature: 78, templow: 58, precipitation_probability: 10 },
-        { datetime: new Date(now + 86400000).toISOString(), condition: "rainy", temperature: 70, templow: 55, precipitation_probability: 70 },
-        { datetime: new Date(now + 2 * 86400000).toISOString(), condition: "cloudy", temperature: 68, templow: 52, precipitation_probability: 40 },
-        { datetime: new Date(now + 3 * 86400000).toISOString(), condition: "partlycloudy", temperature: 73, templow: 54, precipitation_probability: 20 },
-        { datetime: new Date(now + 4 * 86400000).toISOString(), condition: "sunny", temperature: 76, templow: 56, precipitation_probability: 5 },
+        { datetime: new Date(now).toISOString(), condition: "sunny", ...dayTemps(0), precipitation_probability: 10 },
+        { datetime: new Date(now + 86400000).toISOString(), condition: "rainy", ...dayTemps(1), precipitation_probability: 70 },
+        { datetime: new Date(now + 2 * 86400000).toISOString(), condition: "cloudy", ...dayTemps(2), precipitation_probability: 40 },
+        { datetime: new Date(now + 3 * 86400000).toISOString(), condition: "partlycloudy", ...dayTemps(3), precipitation_probability: 20 },
+        { datetime: new Date(now + 4 * 86400000).toISOString(), condition: "sunny", ...dayTemps(4), precipitation_probability: 5 },
       ];
       const hourly = Array.from({ length: 24 }, (_, i) => ({
         datetime: new Date(now + i * HOUR).toISOString(),
-        condition: i % 5 === 0 ? "rainy" : i % 3 === 0 ? "partlycloudy" : "sunny",
-        temperature: 68 + Math.round(Math.sin(i / 3) * 6),
+        condition: i % 5 === 0 ? "rainy" : i % 3 === 0 ? "partlycloudy" : isDay(now + i * HOUR) ? "sunny" : "clear-night",
+        temperature: Math.round(models["sensor.ws_temperature"](now + i * HOUR)),
         precipitation_probability: i % 5 === 0 ? 60 : 10 + (i % 4) * 5,
       }));
       const dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW", "SE", "SE", "S"];
@@ -243,22 +290,22 @@
         "sensor.ws_temperature": sensor("sensor.ws_temperature", val("sensor.ws_temperature"), { unit_of_measurement: "°F", device_class: "temperature", state_class: "measurement" }),
         // No feels-like or dew point sensor: the card calculates them.
         "sensor.ws_humidity": sensor("sensor.ws_humidity", val("sensor.ws_humidity", 0), { unit_of_measurement: "%" }),
-        "sensor.ws_temp_max": sensor("sensor.ws_temp_max", 74, { unit_of_measurement: "°F" }),
-        "sensor.ws_temp_min": sensor("sensor.ws_temp_min", 51, { unit_of_measurement: "°F" }),
+        "sensor.ws_temp_max": sensor("sensor.ws_temp_max", today.high, { unit_of_measurement: "°F" }),
+        "sensor.ws_temp_min": sensor("sensor.ws_temp_min", today.low, { unit_of_measurement: "°F" }),
         "sensor.ws_wind_speed": sensor("sensor.ws_wind_speed", val("sensor.ws_wind_speed"), { unit_of_measurement: "mph" }),
         "sensor.ws_wind_gust": sensor("sensor.ws_wind_gust", val("sensor.ws_wind_gust"), { unit_of_measurement: "mph" }),
         "sensor.ws_max_gust": sensor("sensor.ws_max_gust", 18.0, { unit_of_measurement: "mph" }),
         "sensor.ws_wind_direction": sensor("sensor.ws_wind_direction", 135, { unit_of_measurement: "°" }),
-        "sensor.ws_precipitation_intensity": sensor("sensor.ws_precipitation_intensity", 0, { unit_of_measurement: "in/h" }),
-        "sensor.ws_daily_rain": sensor("sensor.ws_daily_rain", 0.24, { unit_of_measurement: "in" }),
-        "sensor.ws_event_rain": sensor("sensor.ws_event_rain", 0.24, { unit_of_measurement: "in" }),
-        "sensor.ws_weekly_rain": sensor("sensor.ws_weekly_rain", 0.61, { unit_of_measurement: "in" }),
-        "sensor.ws_monthly_rain": sensor("sensor.ws_monthly_rain", 1.42, { unit_of_measurement: "in" }),
+        "sensor.ws_precipitation_intensity": sensor("sensor.ws_precipitation_intensity", rainRate(now).toFixed(2), { unit_of_measurement: "in/h" }),
+        "sensor.ws_daily_rain": sensor("sensor.ws_daily_rain", val("sensor.ws_daily_rain", 2), { unit_of_measurement: "in" }),
+        "sensor.ws_event_rain": sensor("sensor.ws_event_rain", SHOWER_TOTAL, { unit_of_measurement: "in" }),
+        "sensor.ws_weekly_rain": sensor("sensor.ws_weekly_rain", rainBetween(now - 7 * 24 * HOUR, now).toFixed(2), { unit_of_measurement: "in" }),
+        "sensor.ws_monthly_rain": sensor("sensor.ws_monthly_rain", rainBetween(startOfDay(new Date(now).setDate(1)), now).toFixed(2), { unit_of_measurement: "in" }),
         "sensor.ws_yearly_rain": sensor("sensor.ws_yearly_rain", 9.8, { unit_of_measurement: "in" }),
-        "sensor.ws_last_rain": sensor("sensor.ws_last_rain", new Date(now - 30 * HOUR).toISOString(), { device_class: "timestamp" }),
+        "sensor.ws_last_rain": sensor("sensor.ws_last_rain", new Date(SHOWER_END).toISOString(), { device_class: "timestamp" }),
         "sensor.ws_uv_index": sensor("sensor.ws_uv_index", val("sensor.ws_uv_index", 0), {}),
-        "sensor.ws_irradiance": sensor("sensor.ws_irradiance", 420, { unit_of_measurement: "W/m²" }),
-        "sensor.ws_solar_rad_lx": sensor("sensor.ws_solar_rad_lx", 18000, { unit_of_measurement: "lx" }),
+        "sensor.ws_irradiance": sensor("sensor.ws_irradiance", Math.round(daylight(now) * 820), { unit_of_measurement: "W/m²" }),
+        "sensor.ws_solar_rad_lx": sensor("sensor.ws_solar_rad_lx", Math.round(daylight(now) * 984) * 100, { unit_of_measurement: "lx" }),
         "sensor.ws_relative_pressure": sensor("sensor.ws_relative_pressure", val("sensor.ws_relative_pressure", 2), { unit_of_measurement: "inHg" }),
         "sensor.ws_absolute_pressure": sensor("sensor.ws_absolute_pressure", 29.72, { unit_of_measurement: "inHg" }),
         "sensor.ws_indoor_temperature": sensor("sensor.ws_indoor_temperature", val("sensor.ws_indoor_temperature"), { unit_of_measurement: "°F" }),
@@ -279,14 +326,14 @@
         "sensor.moon_phase": sensor("sensor.moon_phase", "waning_gibbous", {}),
         "binary_sensor.ws_battery": { ...sensor("binary_sensor.ws_battery", "off", { device_class: "battery" }) },
         "sun.sun": {
-          ...sensor("sun.sun", "above_horizon", {
-            next_rising: new Date(now + 12 * HOUR).toISOString(),
-            next_setting: new Date(now + 5 * HOUR).toISOString(),
+          ...sensor("sun.sun", isDay(now) ? "above_horizon" : "below_horizon", {
+            next_rising: nextAt(SUNRISE),
+            next_setting: nextAt(SUNSET),
           }),
         },
         "weather.home": {
           ...sensor("weather.home", "partlycloudy", {
-            temperature: 71,
+            temperature: Math.round(models["sensor.ws_temperature"](now)),
             temperature_unit: "°F",
             forecast: daily,
             alerts: [{ title: "Wind Advisory", severity: "moderate", description: "Gusty afternoon winds 25–35 mph possible through evening." }],
