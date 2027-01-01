@@ -293,7 +293,7 @@
         "sensor.ws_daily_rain": sensor("sensor.ws_daily_rain", val("sensor.ws_daily_rain", 2), { unit_of_measurement: "in" }),
         "sensor.ws_event_rain": sensor("sensor.ws_event_rain", SHOWER_TOTAL, { unit_of_measurement: "in" }),
         "sensor.ws_weekly_rain": sensor("sensor.ws_weekly_rain", rainBetween(now - 7 * 24 * HOUR, now).toFixed(2), { unit_of_measurement: "in" }),
-        "sensor.ws_monthly_rain": sensor("sensor.ws_monthly_rain", rainBetween(now - 30 * 24 * HOUR, now).toFixed(2), { unit_of_measurement: "in" }),
+        "sensor.ws_monthly_rain": sensor("sensor.ws_monthly_rain", rainBetween(startOfDay(new Date(now).setDate(1)), now).toFixed(2), { unit_of_measurement: "in" }),
         "sensor.ws_yearly_rain": sensor("sensor.ws_yearly_rain", 9.8, { unit_of_measurement: "in" }),
         "sensor.ws_last_rain": sensor("sensor.ws_last_rain", new Date(SHOWER_END).toISOString(), { device_class: "timestamp" }),
         "sensor.ws_uv_index": sensor("sensor.ws_uv_index", val("sensor.ws_uv_index", 0), {}),
