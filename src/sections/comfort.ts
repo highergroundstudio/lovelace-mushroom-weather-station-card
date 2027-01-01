@@ -31,6 +31,7 @@ export const renderComfort: SectionRenderer = (v, ctx) => {
   const stats = comfortStats(tempPts, humPts, band, win);
   // Duration can be valid even when there are no scatter samples.
   if (!stats.samples.length && !(stats.hoursTotal > 0)) {
+    if (ctx.offline) return "";
     return v.wrapSection("comfort", ctx.compact, `<div class="hint">${esc(t("comfort.empty"))}</div>`);
   }
   const target = v.config.unit_system || "native";

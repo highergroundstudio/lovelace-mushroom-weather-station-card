@@ -114,6 +114,13 @@
           <option value="light">Light</option>
         </select>
       </label>
+      <label>Station
+        <select id="station">
+          <option value="live">Reporting</option>
+          <option value="offline">Offline</option>
+          <option value="setup">Not set up yet</option>
+        </select>
+      </label>
     </div>
   </header>
   <div class="grid">
@@ -393,21 +400,42 @@
       labels: { soil_moisture_1: "Raised bed", soil_moisture_2: "Lawn" },
     };
 
+    // Turn the live sample data into an outage, or into a station the card is not pointed at.
+    function applyStation(hass, mode) {
+      if (mode === "live") return hass;
+      const wentOffline = new Date(now - 3 * HOUR).toISOString();
+      const states = {};
+      for (const [id, st] of Object.entries(hass.states)) {
+        const own = /^(sensor|binary_sensor)\.ws_/.test(id);
+        if (own && mode === "setup") {
+          const renamed = id.replace(".ws_", ".backyard_");
+          states[renamed] = { ...st, entity_id: renamed };
+        } else if (own) {
+          states[id] = { ...st, state: "unavailable", last_changed: wentOffline, last_updated: wentOffline, last_reported: wentOffline };
+        } else {
+          states[id] = st;
+        }
+      }
+      return { ...hass, states };
+    }
+
     const params = new URLSearchParams(location.search);
     const state = {
       lang: params.get("lang") || "en",
       units: params.get("units") || "imperial",
       theme: params.get("theme") || "dark",
+      station: params.get("station") || "live",
     };
     document.getElementById("lang").value = state.lang;
     document.getElementById("units").value = state.units;
     document.getElementById("theme").value = state.theme;
+    document.getElementById("station").value = state.station;
 
     const cards = {};
     function mountAll() {
       document.documentElement.dataset.theme = state.theme;
       document.documentElement.lang = state.lang;
-      const hass = buildHass(state.lang);
+      const hass = applyStation(buildHass(state.lang), state.station);
       const configs = {
         full: { ...base, unit_system: state.units },
         chips: { ...base, unit_system: state.units, name: "Glance chips", layout: "chips" },
@@ -424,7 +452,7 @@
       }
       window.__demo = { cards, hass };
     }
-    for (const key of ["lang", "units", "theme"]) {
+    for (const key of ["lang", "units", "theme", "station"]) {
       document.getElementById(key).addEventListener("change", (ev) => {
         state[key] = ev.target.value;
         const qs = new URLSearchParams(state);
