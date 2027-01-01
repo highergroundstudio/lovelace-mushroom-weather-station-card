@@ -33,3 +33,4 @@ export const SECTION_RENDERERS: Record<SectionId, SectionRenderer> = {
 export { renderAlerts } from "./alerts";
 export { renderChips } from "./chips";
 export { renderCompactNotice, renderHero } from "./hero";
+export { renderStatusChip, renderStatusPanel, sinceText } from "./status";

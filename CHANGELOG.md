@@ -9,6 +9,10 @@ Current weather comes first.
 - **Clear hierarchy** — forecast, wind and rain are the main sections; the rest are quiet rows. Forecast now follows the hero unless you set `section_order`
 - **Compact is compact** — current weather, four readings, a one-line battery / offline warning, and a forecast strip when `show_forecast` is on. To bring sections back, list them in `compact_sections` or switch them on in the editor
 - **Sky tint** — the top of the card follows the weather; `seasonal_skins: false` turns it off
+- **Setup help** — a card whose prefix matches no sensors now explains how to connect it and lists the stations it found in Home Assistant; a newly added card starts on a recognized station
+- **Offline notice** — when every sensor is unavailable, one notice with the time readings stopped replaces the blank hero, the "Live station" label and the long red sensor list; forecast and records stay
+- **Fixes** — the Station health warning icon did not exist and showed blank; an unavailable sensor no longer counts as a recent update in the status chip; an unavailable battery sensor is no longer shown as OK; more than four affected sensors start collapsed in Station health
+- **Demo** — a Station switch shows the reporting, offline and not-set-up states
 
 ## 0.9.0 — 2026-11-27
 

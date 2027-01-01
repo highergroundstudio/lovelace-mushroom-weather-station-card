@@ -185,6 +185,8 @@ export interface HomeAssistant {
   states: Record<string, HassEntity>;
   locale?: { language?: string; number_format?: string };
   language?: string;
+  /** Core state: `RUNNING` once every integration has loaded. */
+  config?: { state?: string };
   themes?: { darkMode?: boolean };
   callService: (domain: string, service: string, data?: Record<string, unknown>) => void;
   callApi?: <T = unknown>(method: string, path: string, data?: unknown) => Promise<T>;

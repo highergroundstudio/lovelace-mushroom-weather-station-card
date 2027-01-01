@@ -76,6 +76,8 @@ export interface View {
 export type ComfortResult = ComfortStats;
 
 export interface RenderCtx {
+  /** Every station sensor is unavailable; sections skip their "needs data" hints. */
+  offline: boolean;
   compact: boolean;
   /** Current sky, for the hero icon, caption and tint. */
   sky: Condition;
