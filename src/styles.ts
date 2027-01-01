@@ -258,11 +258,6 @@ export const CARD_STYLES = `
     .hero-caption { font-size: 16px; }
     .hero-art { width: 76px; height: 76px; }
   }
-  @container mws-hero (max-width: 200px) {
-    .hero-art, ha-card.compact .hero-art { width: 52px; height: 52px; }
-    ha-card.compact .hero-temp { font-size: 56px; }
-    .glance { grid-template-columns: minmax(0, 1fr); }
-  }
 
   /* --- Setup help and offline notice ------------------------------------ */
   .notice {
@@ -341,6 +336,11 @@ export const CARD_STYLES = `
   ha-card.compact .hero-unit, ha-card.compact .hero-tenth { font-size: 19px; }
   ha-card.compact .hero-caption { font-size: 16px; margin-top: 4px; }
   ha-card.compact .hero-art { width: 92px; height: 92px; }
+  @container mws-hero (max-width: 200px) {
+    .hero-art, ha-card.compact .hero-art { width: 52px; height: 52px; }
+    ha-card.compact .hero-temp { font-size: 56px; }
+    .glance { grid-template-columns: minmax(0, 1fr); }
+  }
   ha-card.compact .hero-spark { display: none; }
   ha-card.compact .glance { margin-top: 8px; border-bottom: 0; }
   ha-card.compact .glance:last-child { margin-bottom: 0; }
