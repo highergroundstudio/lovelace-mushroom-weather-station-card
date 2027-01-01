@@ -45,8 +45,14 @@ const base = `http://127.0.0.1:${server.address().port}/demo/`;
 await mkdir(out, { recursive: true });
 const browser = await chromium.launch();
 
+// Same moment every run, so refreshed images only differ where the card changed.
+// A mid-afternoon in autumn shows daylight readings and a seasonal skin.
+const SHOT_TIME = new Date("2026-10-14T15:10:00-06:00");
+const SHOT_ZONE = "America/Denver";
+
 async function page(query, viewport = { width: 1280, height: 900 }) {
-  const p = await browser.newPage({ viewport, deviceScaleFactor: 2 });
+  const p = await browser.newPage({ viewport, deviceScaleFactor: 2, timezoneId: SHOT_ZONE });
+  await p.clock.install({ time: SHOT_TIME });
   await p.goto(`${base}?${query}`);
   await p.waitForTimeout(1500);
   return p;

@@ -7,11 +7,16 @@ export const CARD_STYLES = `
     --mws-pad: 14px;
     --mws-primary: var(--primary-color, #03a9f4);
     --mws-accent: var(--accent-color, var(--primary-color, #03a9f4));
+    /* Rain keeps its own colors so seasonal skins cannot recolor it. */
+    --mws-rain: var(--blue-color, #2196f3);
+    --mws-rain-light: var(--cyan-color, #00bcd4);
     --mws-surface: color-mix(in srgb, var(--primary-text-color) 5%, transparent);
     --mws-surface-strong: color-mix(in srgb, var(--primary-text-color) 8%, transparent);
     --mws-border: color-mix(in srgb, var(--primary-text-color) 10%, transparent);
     --mws-chip-bg: color-mix(in srgb, var(--mws-primary) 10%, var(--ha-card-background, var(--card-background-color)));
   }
+  /* Browsers give buttons their own system font; use the theme's instead. */
+  button { font-family: inherit; }
   ha-card {
     display: block;
     padding: var(--mws-pad) var(--mws-pad) 10px;
@@ -260,7 +265,7 @@ export const CARD_STYLES = `
     opacity: 0.28;
   }
   .bar.on {
-    background: linear-gradient(180deg, var(--cyan-color, #00bcd4), color-mix(in srgb, var(--cyan-color, #00bcd4) 60%, var(--mws-primary)));
+    background: linear-gradient(180deg, var(--mws-rain-light), color-mix(in srgb, var(--mws-rain-light) 60%, var(--mws-rain)));
     opacity: 1;
   }
   .bar-lab {
@@ -296,7 +301,7 @@ export const CARD_STYLES = `
   .rain-goal-fill {
     height: 100%;
     border-radius: 999px;
-    background: linear-gradient(90deg, var(--cyan-color, #00bcd4), var(--mws-primary));
+    background: linear-gradient(90deg, var(--mws-rain-light), var(--mws-rain));
     transition: width 200ms ease;
   }
   .rain-goal-meta {
@@ -466,7 +471,7 @@ export const CARD_STYLES = `
     border-radius: var(--mws-radius-sm);
     background: var(--mws-surface);
     border: 1px solid var(--mws-border);
-    color: var(--mws-primary);
+    color: var(--mws-rain);
   }
   .precip-timeline-top {
     display: flex;
@@ -482,7 +487,7 @@ export const CARD_STYLES = `
     color: var(--secondary-text-color);
     font-weight: 500;
   }
-  .precip-timeline-svg { display: block; color: var(--mws-primary); }
+  .precip-timeline-svg { display: block; color: var(--mws-rain); }
 
   .records-grid {
     display: grid;
@@ -574,20 +579,21 @@ export const CARD_STYLES = `
     color: var(--secondary-text-color);
   }
 
-  /* Seasonal skins — soft HA-token accents by season / condition */
-  ha-card.skin-spring {
+  /* Seasonal skins — soft HA-token accents by season / condition.
+     The graph dialog sits beside ha-card, so it carries the skin class too. */
+  ha-card.skin-spring, .graph-dialog.skin-spring {
     --mws-primary: var(--green-color, #66bb6a);
     --mws-accent: var(--teal-color, #26a69a);
   }
-  ha-card.skin-summer {
+  ha-card.skin-summer, .graph-dialog.skin-summer {
     --mws-primary: var(--amber-color, #ffca28);
     --mws-accent: var(--orange-color, #ff9800);
   }
-  ha-card.skin-autumn {
+  ha-card.skin-autumn, .graph-dialog.skin-autumn {
     --mws-primary: var(--orange-color, #ff9800);
     --mws-accent: var(--amber-color, #ffc107);
   }
-  ha-card.skin-winter {
+  ha-card.skin-winter, .graph-dialog.skin-winter {
     --mws-primary: var(--blue-color, #42a5f5);
     --mws-accent: var(--cyan-color, #26c6da);
   }
@@ -739,6 +745,7 @@ export const CARD_STYLES = `
   .graph-body { min-height: 170px; }
   .graph-empty { display: grid; place-items: center; min-height: 160px; color: var(--secondary-text-color); font-size: 13px; }
   .graph-chart { color: var(--mws-primary); border-radius: var(--mws-radius-sm); touch-action: pan-y; }
+  .graph-chart[data-key^="rain_"] { color: var(--mws-rain); }
   .graph-svg { display: block; overflow: visible; }
   .graph-line { fill: none; stroke: currentColor; stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
   .graph-band { fill: currentColor; opacity: 0.16; }

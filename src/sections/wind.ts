@@ -47,7 +47,7 @@ export const renderWind: SectionRenderer = (v, ctx) => {
     ${rose}
     <div class="grid wind-grid">
       ${v.tile("wind_speed", v.label("wind_speed", speedLabel), ctx.wind, ctx.ws.value == null ? "—" : `${fmtNum(ctx.ws.value, 1)} ${esc(v.unitStr("wind_speed", ctx.wind, ctx.ws.unit || "mph"))}`, "mdi:weather-windy", v.color("wind_speed", ctx.ws.raw, "teal", ctx.ws.src || "mph"), v.histSpark("wind_speed"))}
-      ${v.tile("wind_gust", v.label("wind_gust", t("tile.wind_gust")), ctx.gust, ctx.wg.value == null ? "—" : `${fmtNum(ctx.wg.value, 1)}`, "mdi:windsock", v.color("wind_gust", ctx.wg.raw, "teal", ctx.wg.src || "mph"))}
+      ${v.tile("wind_gust", v.label("wind_gust", t("tile.wind_gust")), ctx.gust, v.fmt("wind_gust", ctx.gust, 1, "mph"), "mdi:windsock", v.color("wind_gust", ctx.wg.raw, "teal", ctx.wg.src || "mph"))}
       ${v.tile("max_gust", v.label("max_gust", t("tile.max_gust")), ctx.maxGust, num(ctx.maxGust?.state) == null ? "—" : v.fmt("max_gust", ctx.maxGust, 1, "mph"), "mdi:weather-windy-variant", "teal")}
     </div>
   </div>`;

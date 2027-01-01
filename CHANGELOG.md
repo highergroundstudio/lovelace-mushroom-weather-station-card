@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **Theme font everywhere** — the main temperature, tiles, chips and alerts are buttons, which browsers set in their own system font; they now use the dashboard font
+- **Rain stays blue** — rain bars, the precipitation timeline, the month progress bar and rain graphs no longer take the seasonal skin color
+- **Graph popup follows the seasonal skin**
+- **Gust tile shows its unit**
+- **Demo data** — sunrise, sunset, light, rain, highs and lows now agree with each other; screenshots are taken at a fixed time
+
 ## 0.9.0 — 2026-11-27
 
 Correctness, accessibility, and reach.
