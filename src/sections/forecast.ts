@@ -52,11 +52,14 @@ function hourly(v: View): string {
 
 export const renderForecast: SectionRenderer = (v, ctx) => {
   const showDaily = !!v.config.show_forecast;
+  // Compact has room for one strip: days when they are on, otherwise hours.
+  const slim = ctx.compact && !v.wantSection("forecast");
+  if (slim && !showDaily && v.config.show_hourly_forecast !== true) return "";
   // Explicit hourly enable still shows the section (hint) even without a weather entity.
   const hourlyExplicit = v.config.show_hourly_forecast === true;
   if (!showDaily && !v.wantHourly() && !hourlyExplicit) return "";
   const { t } = v;
-  const hourlyHtml = hourly(v);
+  const hourlyHtml = slim && showDaily ? "" : hourly(v);
   const id = v.config.weather_entity;
   let body: string;
   if (!id) {

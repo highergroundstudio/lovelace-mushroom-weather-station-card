@@ -12,7 +12,7 @@ A Lovelace card for **personal weather station** sensors (Ecowitt, Ambient, Fine
 **[▶ Try the live demo](https://highergroundstudio.github.io/lovelace-mushroom-weather-station-card/)** — simulated sensors, no Home Assistant needed.
 
 <p align="center">
-  <img src="images/layout-full.png" alt="Full layout: hero temperature, conditions, wind compass and rose, rain totals, station health, record book, comfort, and forecast" width="440">
+  <img src="images/layout-full.png" alt="Full layout: current conditions, forecast, wind compass and rose, rain totals, station health, record book, comfort, and forecast" width="440">
   &nbsp;
   <img src="images/graph-popup.gif" alt="Tapping a tile opens a history graph with 24 hour, 7 day and 30 day ranges" width="440">
 </p>
@@ -22,7 +22,8 @@ A Lovelace card for **personal weather station** sensors (Ecowitt, Ambient, Fine
 ## Features
 
 - **One prefix** maps Ecowitt-style entity IDs (`sensor.ws_temperature`, `sensor.ws_daily_rain`, …); override any slot with an entity picker
-- **Three layouts** — `full`, `compact`, and a one-line `chips` glance bar
+- **Current weather first** — large temperature, the actual sky condition day or night, feels-like, high / low and four key readings
+- **Three layouts** — `full` (everything), `compact` (current weather only), and a one-line `chips` glance bar
 - **Graph popup** — tap a tile for a 24 h / 7 d / 30 d chart with min–max band, hover/arrow-key readout, and min/avg/max
 - **Record book** — month or year extremes from Home Assistant **long-term statistics**, so a full year works even though raw history is purged after 10 days
 - **Station health** — offline and silent sensors, every transmitter battery (auto-discovered), signal strength
@@ -126,19 +127,22 @@ battery_warning_threshold: 20
 battery_entities:       # optional; auto-detected from prefix when omitted
   - sensor.ws_wh65_battery
   - sensor.ws_wh51_ch1_battery
-section_order:
+compact_sections:       # optional; compact shows only current weather unless you add sections
+  - wind
+  - rain
+section_order:          # conditions is the hero and always comes first
   - conditions
+  - forecast
   - wind
   - rain
   - sun
-  - soil
-  - lightning
   - air
   - station
-  - health
-  - records
+  - soil
+  - lightning
   - comfort
-  - forecast
+  - records
+  - health
   - battery
 hide_conditions: false  # also hide_wind, hide_rain, hide_sun, hide_soil, hide_lightning,
 hide_health: false      # hide_air, hide_more, hide_records, hide_comfort, hide_battery

@@ -69,7 +69,7 @@ describe("card without readings", () => {
     expect(text(el)).toContain("Set Entity prefix to backyard.");
     el.hass = hass(station("ws", "60"));
     expect(el.shadowRoot!.querySelector(".notice")).toBeNull();
-    expect(el.shadowRoot!.querySelector(".hero-primary")!.textContent).toBe("60°");
+    expect(el.shadowRoot!.querySelector(".hero-whole")!.textContent).toBe("60");
   });
 
   it("starts a new card on the station it finds", () => {

@@ -64,19 +64,19 @@ export const CARD_STYLES = `
     background: var(--mws-surface);
   }
   .alert.sev-red {
-    background: color-mix(in srgb, var(--error-color, #f44336) 14%, transparent);
+    background: color-mix(in srgb, var(--error-color, #f44336) 14%, var(--ha-card-background, var(--card-background-color, #fff)));
     border-color: color-mix(in srgb, var(--error-color, #f44336) 40%, transparent);
   }
   .alert.sev-orange {
-    background: color-mix(in srgb, var(--orange-color, #ff9800) 14%, transparent);
+    background: color-mix(in srgb, var(--orange-color, #ff9800) 14%, var(--ha-card-background, var(--card-background-color, #fff)));
     border-color: color-mix(in srgb, var(--orange-color, #ff9800) 40%, transparent);
   }
   .alert.sev-amber {
-    background: color-mix(in srgb, var(--warning-color, #ffc107) 14%, transparent);
+    background: color-mix(in srgb, var(--warning-color, #ffc107) 14%, var(--ha-card-background, var(--card-background-color, #fff)));
     border-color: color-mix(in srgb, var(--warning-color, #ffc107) 40%, transparent);
   }
   .alert.sev-blue {
-    background: color-mix(in srgb, var(--info-color, var(--blue-color, #2196f3)) 14%, transparent);
+    background: color-mix(in srgb, var(--info-color, var(--blue-color, #2196f3)) 14%, var(--ha-card-background, var(--card-background-color, #fff)));
     border-color: color-mix(in srgb, var(--blue-color, #2196f3) 35%, transparent);
   }
   .alert-title { font-weight: 700; }
@@ -91,28 +91,21 @@ export const CARD_STYLES = `
 
   .header {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    padding: 2px 2px 10px;
+    flex-wrap: wrap;
+    gap: 6px 12px;
   }
-  ha-card.compact .header { padding: 0 0 6px; }
-  .header-main { min-width: 0; flex: 1; }
   .title {
+    min-width: 0;
     overflow-wrap: anywhere;
-    font-weight: 650;
+    font-weight: 600;
     font-size: 15px;
     letter-spacing: 0.01em;
-    color: var(--primary-text-color);
     line-height: 1.25;
+    color: var(--primary-text-color);
   }
-  ha-card.compact .title { font-size: 13.5px; }
-  .subtitle {
-    font-size: 12.5px;
-    color: var(--secondary-text-color);
-    margin-top: 3px;
-    line-height: 1.35;
-  }
+  .subtitle { margin-top: 3px; font-size: 12.5px; line-height: 1.35; color: var(--secondary-text-color); }
   .status-chip {
     flex-shrink: 0;
     display: inline-flex;
@@ -142,52 +135,139 @@ export const CARD_STYLES = `
   .status-chip.off .status-dot { background: var(--disabled-text-color, #9e9e9e); }
   .status-chip.warn .status-dot { background: var(--warning-color, #ff9800); }
 
+  /* --- Hero: current conditions ------------------------------------------ */
   .hero {
+    container: mws-hero / inline-size;
+    position: relative;
+  }
+  .hero button {
+    border: 0;
+    background: none;
+    color: inherit;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .hero button[disabled] { opacity: 0.45; cursor: default; }
+  .hero .hero-now {
     display: flex;
     align-items: center;
-    gap: 14px;
+    justify-content: space-between;
+    gap: 12px;
     width: 100%;
-    border: 0;
-    background: linear-gradient(
-      135deg,
-      color-mix(in srgb, var(--mws-primary) 14%, transparent),
-      var(--mws-surface-strong) 55%,
-      transparent
-    );
-    color: inherit;
-    text-align: left;
-    padding: 12px 12px 14px;
-    margin: 0 0 6px;
+    padding: 14px 0 6px;
     border-radius: var(--mws-radius);
-    cursor: pointer;
+  }
+  .hero-text { display: grid; min-width: 0; }
+  .hero-label { font-size: 12.5px; color: var(--secondary-text-color); }
+  .hero-temp {
+    display: flex;
+    align-items: stretch;
+    font-size: 84px;
+    font-weight: 300;
+    line-height: 0.95;
+    letter-spacing: -0.045em;
+    font-variant-numeric: lining-nums;
+  }
+  .hero-frac {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    margin-left: 0.08em;
+    padding: 0.1em 0 0.09em;
+    font-size: 1em;
+    letter-spacing: 0;
+  }
+  .hero-unit, .hero-tenth { font-size: 24px; line-height: 1; font-weight: 400; }
+  .hero-tenth { color: var(--secondary-text-color); }
+  .hero-caption {
+    margin-top: 8px;
+    font-size: 19px;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+  }
+  .hero-art { flex: 0 0 auto; width: 124px; height: 124px; overflow: visible; }
+  .hero-details { display: flex; flex-wrap: wrap; gap: 0 16px; }
+  .hero .hero-detail {
+    padding: 4px 0;
+    font-size: 13.5px;
+    color: var(--secondary-text-color);
+    border-radius: 6px;
+  }
+  .hero-detail b { font-weight: 600; color: var(--primary-text-color); font-variant-numeric: tabular-nums; }
+  .hero-detail.derived, .glance-item.derived .glance-label { font-style: italic; }
+  .hero-detail.derived b { font-style: normal; }
+  .hero-spark { height: 46px; margin: 6px calc(-1 * var(--mws-pad)) 0; }
+  .hero-spark svg { display: block; width: 100%; height: 100%; }
+  .hero-area { fill: currentColor; opacity: 0.13; }
+  .hero-line {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+    opacity: 0.85;
+  }
+  .glance {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    margin: 0 calc(-1 * var(--mws-pad));
+    padding: 4px calc(var(--mws-pad) - 8px);
+    background: color-mix(in srgb, var(--primary-text-color) 4%, transparent);
+    border-block: 1px solid var(--mws-border);
+  }
+  .hero .glance-item {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 3px 5px;
+    min-width: 0;
+    padding: 9px 8px;
+    border-radius: var(--mws-radius-sm);
     transition: background 140ms ease;
   }
-  .hero:hover { background: var(--mws-surface-strong); }
-  ha-card.compact .hero { padding: 8px 10px 10px; gap: 10px; margin-bottom: 4px; }
-  .hero-icon { --mdc-icon-size: 38px; }
-  ha-card.compact .hero-icon { --mdc-icon-size: 28px; }
-  .hero-text { flex: 1; min-width: 0; }
-  .hero-primary {
-    font-size: 34px;
-    font-weight: 650;
-    letter-spacing: -0.03em;
-    line-height: 1;
+  .hero .glance-item:hover:not([disabled]) { background: var(--mws-surface-strong); }
+  .glance-item ha-icon { --mdc-icon-size: 16px; display: flex; }
+  .glance-value {
+    font-size: 15.5px;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
-  ha-card.compact .hero-primary { font-size: 26px; }
-  .hero-secondary {
-    font-size: 12.5px;
+  .glance-label {
+    grid-column: 1 / -1;
+    font-size: 11.5px;
+    line-height: 1.2;
     color: var(--secondary-text-color);
-    margin-top: 4px;
   }
-  .hero-spark {
-    color: var(--mws-accent);
-    opacity: 0.9;
+  @container mws-hero (max-width: 480px) {
+    .glance { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @container mws-hero (max-width: 400px) {
+    .hero-temp { font-size: 72px; }
+    .hero-unit, .hero-tenth { font-size: 20px; }
+    .hero-art { width: 104px; height: 104px; }
+  }
+  @container mws-hero (max-width: 270px) {
+    .hero-temp { font-size: 56px; }
+    .hero-unit, .hero-tenth { font-size: 17px; }
+    .hero-caption { font-size: 16px; }
+    .hero-art { width: 76px; height: 76px; }
+  }
+  @container mws-hero (max-width: 200px) {
+    .hero-art, ha-card.compact .hero-art { width: 52px; height: 52px; }
+    ha-card.compact .hero-temp { font-size: 56px; }
+    .glance { grid-template-columns: minmax(0, 1fr); }
   }
 
   /* --- Setup help and offline notice ------------------------------------ */
   .notice {
     padding: 14px;
-    margin: 0 0 6px;
+    margin: 12px 0 6px;
     border-radius: var(--mws-radius);
     border: 1px solid var(--mws-border);
     background: var(--mws-surface);
@@ -256,27 +336,97 @@ export const CARD_STYLES = `
   .chips-notice { display: flex; align-items: center; gap: 8px; font-size: 12.5px; line-height: 1.4; color: var(--secondary-text-color); }
   .chips-notice ha-icon { --mdc-icon-size: 18px; flex-shrink: 0; }
 
-  .section {
-    margin-top: 4px;
-    padding-top: 8px;
+  ha-card.compact .hero .hero-now { padding-top: 6px; }
+  ha-card.compact .hero-temp { font-size: 64px; }
+  ha-card.compact .hero-unit, ha-card.compact .hero-tenth { font-size: 19px; }
+  ha-card.compact .hero-caption { font-size: 16px; margin-top: 4px; }
+  ha-card.compact .hero-art { width: 92px; height: 92px; }
+  ha-card.compact .hero-spark { display: none; }
+  ha-card.compact .glance { margin-top: 8px; border-bottom: 0; }
+  ha-card.compact .glance:last-child { margin-bottom: 0; }
+  .compact-notice {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    padding: 8px 0 4px;
+    border: 0;
+    background: none;
+    color: var(--primary-text-color);
+    font: inherit;
+    font-size: 12.5px;
+    text-align: left;
+    cursor: pointer;
   }
-  .section + .section {
-    border-top: 1px solid var(--mws-border);
-    margin-top: 10px;
-    padding-top: 10px;
+  .compact-notice ha-icon { --mdc-icon-size: 16px; display: flex; color: var(--warning-color, #ff9800); }
+
+  /* Layered weather artwork */
+  .wi-sun { fill: var(--amber-color, #ffc107); }
+  .wi-rays { stroke: var(--amber-color, #ffc107); stroke-width: 3.4; stroke-linecap: round; }
+  .wi-moon { fill: color-mix(in srgb, var(--amber-color, #ffc107) 45%, #e8ecf6); }
+  .wi-cloud { fill: color-mix(in srgb, var(--blue-color, #2196f3) 26%, #f4f7fb); }
+  .wi-cloud-back { fill: color-mix(in srgb, var(--blue-color, #2196f3) 32%, #98a5b5); }
+  .wi-drop, .wi-line { stroke-linecap: round; stroke-linejoin: round; stroke-width: 3.4; fill: none; }
+  .wi-drop { stroke: var(--blue-color, #2196f3); }
+  .wi-line { stroke: color-mix(in srgb, var(--primary-text-color) 55%, transparent); }
+  .wi-wind { stroke: var(--teal-color, #009688); }
+  .wi-flake { fill: var(--cyan-color, #00bcd4); }
+  .wi-bolt { fill: var(--amber-color, #ffc107); }
+
+  /* The sky tints the top of the card; follows the seasonal_skins switch. */
+  ha-card[class*="sky-"] { position: relative; isolation: isolate; }
+  ha-card[class*="sky-"]::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 auto;
+    height: min(100%, 330px);
+    background: linear-gradient(165deg, var(--mws-sky-a), var(--mws-sky-b) 60%, transparent);
+    mask-image: linear-gradient(#000 35%, transparent);
+    -webkit-mask-image: linear-gradient(#000 35%, transparent);
+    pointer-events: none;
+    --mws-sky-a: color-mix(in srgb, var(--blue-color, #2196f3) 26%, transparent);
+    --mws-sky-b: color-mix(in srgb, var(--cyan-color, #00bcd4) 10%, transparent);
   }
+  ha-card.sky-clear-day::before {
+    --mws-sky-a: color-mix(in srgb, var(--blue-color, #2196f3) 34%, transparent);
+    --mws-sky-b: color-mix(in srgb, var(--amber-color, #ffc107) 16%, transparent);
+  }
+  ha-card:is(.sky-clear-night, .sky-partly-night, .sky-night)::before {
+    --mws-sky-a: color-mix(in srgb, #3f51b5 42%, transparent);
+    --mws-sky-b: color-mix(in srgb, var(--purple-color, #9c27b0) 14%, transparent);
+  }
+  ha-card:is(.sky-cloudy, .sky-fog, .sky-wind)::before {
+    --mws-sky-a: color-mix(in srgb, #78909c 36%, transparent);
+    --mws-sky-b: color-mix(in srgb, #90a4ae 14%, transparent);
+  }
+  ha-card.sky-rain::before {
+    --mws-sky-a: color-mix(in srgb, #456a92 46%, transparent);
+    --mws-sky-b: color-mix(in srgb, var(--blue-color, #2196f3) 16%, transparent);
+  }
+  ha-card.sky-storm::before {
+    --mws-sky-a: color-mix(in srgb, #4a4f86 50%, transparent);
+    --mws-sky-b: color-mix(in srgb, var(--purple-color, #9c27b0) 18%, transparent);
+  }
+  ha-card.sky-snow::before {
+    --mws-sky-a: color-mix(in srgb, var(--cyan-color, #00bcd4) 26%, transparent);
+    --mws-sky-b: color-mix(in srgb, #b0bec5 20%, transparent);
+  }
+  ha-card:is(.sky-unknown, .sky-alert)::before { display: none; }
+
+  .section { padding-top: 18px; }
   .section-label {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    padding: 0 4px 8px;
-    color: var(--secondary-text-color);
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--primary-text-color);
   }
+  .secondary .section-label { font-size: 13px; letter-spacing: 0; color: var(--secondary-text-color); }
+  ha-card.compact .section { padding-top: 10px; }
 
   .grid {
     display: grid;
@@ -485,6 +635,38 @@ export const CARD_STYLES = `
     margin-top: 2px;
   }
 
+  .fday ha-icon, .fhour ha-icon { display: flex; justify-content: center; }
+
+  /* Supporting sections: quiet rows instead of boxed tiles. */
+  ha-card .secondary .grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr));
+    gap: 2px 10px;
+  }
+  ha-card .secondary .tile {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "icon value spark" "icon label spark";
+    align-content: center;
+    gap: 1px 10px;
+    min-height: 46px;
+    padding: 5px 4px;
+    border: 0;
+    background: none;
+    text-align: left;
+  }
+  ha-card .secondary .tile ha-icon {
+    grid-area: icon;
+    align-self: center;
+    display: flex;
+    --mdc-icon-size: 18px;
+    padding: 8px;
+    border-radius: 50%;
+    background: color-mix(in srgb, currentColor 14%, transparent);
+  }
+  ha-card .secondary .tile-value { grid-area: value; align-self: end; text-align: left; font-weight: 600; }
+  ha-card .secondary .tile-label { grid-area: label; text-align: left; font-size: 11.5px; }
+  ha-card .secondary .tile .hist-spark { grid-area: spark; align-self: center; width: 44px; height: auto; margin: 0; opacity: 0.8; }
+
   .chips-bar {
     display: flex;
     flex-direction: column;
@@ -684,18 +866,6 @@ export const CARD_STYLES = `
     --mws-primary: var(--blue-color, #42a5f5);
     --mws-accent: var(--cyan-color, #26c6da);
   }
-  ha-card.cond-rain {
-    box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--blue-color, #2196f3) 55%, transparent);
-  }
-  ha-card.cond-storm {
-    box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--purple-color, #9c27b0) 55%, transparent);
-  }
-  ha-card.cond-snow {
-    box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--cyan-color, #00bcd4) 55%, transparent);
-  }
-  ha-card.cond-clear .hero-icon {
-    filter: drop-shadow(0 0 10px color-mix(in srgb, var(--mws-accent) 45%, transparent));
-  }
 
   /* --- Card width ------------------------------------------------------- */
   @container (min-width: 720px) {
@@ -707,10 +877,10 @@ export const CARD_STYLES = `
     .wind-row.with-rose { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .wind-grid { grid-column: 1 / -1; }
   }
-  /* In narrow grids the last tile fills its row, so no holes are left. */
+  /* In narrow main sections the last tile fills its row, so no holes are left. */
   @container (min-width: 290.02px) and (max-width: 420px) {
-    .grid > .tile:last-child:nth-child(3n + 1) { grid-column: 1 / -1; }
-    .grid > .tile:last-child:nth-child(3n + 2) { grid-column: span 2; }
+    .primary .grid > .tile:last-child:nth-child(3n + 1) { grid-column: 1 / -1; }
+    .primary .grid > .tile:last-child:nth-child(3n + 2) { grid-column: span 2; }
   }
   @container (max-width: 420px) {
     .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -720,16 +890,12 @@ export const CARD_STYLES = `
   }
   @container (max-width: 290px) {
     .grid, .wind-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .grid > .tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
-    .header { flex-direction: column; gap: 8px; }
-    .header-main { flex: none; width: 100%; }
-    .status-chip { max-width: 100%; }
-    .hero-spark { display: none; }
+    .primary .grid > .tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
   }
 
   /* --- 0.9: headings, focus, motion ------------------------------------- */
   h2.title, h3.section-label { margin: 0; }
-  h3.section-label { padding: 0 4px 8px; }
+  h3.section-label { padding: 0 0 8px; }
   .compass, .wind-rose, .precip-timeline, .battery, .fday, .fhour { cursor: pointer; }
   button:focus-visible,
   [role="button"]:focus-visible,

@@ -485,6 +485,19 @@ export function historyLineSpark(points: HistoryPoint[], width = 64, height = 22
   return `<svg class="hist-spark" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" points="${coords}"/></svg>`;
 }
 
+/** Full-width area chart behind the hero; stretches to its container. */
+export function historyAreaSpark(points: HistoryPoint[], width = 320, height = 48): string {
+  const pts = downsampleHistory(points.filter((p) => !p.unavailable && Number.isFinite(p.state)));
+  if (pts.length < 2) return "";
+  const vals = pts.map((p) => p.state);
+  const min = Math.min(...vals);
+  const span = Math.max(1, Math.max(...vals) - min);
+  const line = pts
+    .map((p, i) => `${((i / (pts.length - 1)) * width).toFixed(1)},${(height - 4 - ((p.state - min) / span) * (height - 8)).toFixed(1)}`)
+    .join(" ");
+  return `<svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" focusable="false"><polygon class="hero-area" points="0,${height} ${line} ${width},${height}"/><polyline class="hero-line" points="${line}"/></svg>`;
+}
+
 export function windRoseBins(degrees: number[]): WindRoseBin[] {
   const counts = new Array(WIND_ROSE_LABELS.length).fill(0) as number[];
   for (const deg of degrees) {

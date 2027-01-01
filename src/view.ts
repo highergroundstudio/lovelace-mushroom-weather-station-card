@@ -3,6 +3,7 @@
  * `src/sections/`. Sections are pure string templates: they read from the
  * view and the per-render context, and never touch the DOM.
  */
+import type { Condition } from "./condition";
 import type { MetaLabel, batteryInfo, moonMeta, pressureTrendMeta } from "./helpers";
 import type { Translate } from "./i18n";
 import type {
@@ -53,6 +54,8 @@ export interface View {
   /** Translate a helper meta label (falls back to its English text). */
   meta(m: Pick<MetaLabel, "key" | "label">): string;
 
+  /** False for sections the compact layout leaves out. */
+  wantSection(id: SectionId): boolean;
   historyHours(): number;
   wantHourly(): boolean;
   wantRecords(): boolean;
@@ -76,6 +79,8 @@ export interface RenderCtx {
   /** Every station sensor is unavailable; sections skip their "needs data" hints. */
   offline: boolean;
   compact: boolean;
+  /** Current sky, for the hero icon, caption and tint. */
+  sky: Condition;
   showConditions: boolean;
   showWind: boolean;
   showRain: boolean;

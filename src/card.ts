@@ -7,7 +7,8 @@
  * This file owns the element lifecycle, data fetching, events and the render
  * loop. Section markup lives in `src/sections/`, one file per section.
  */
-import { CARD_NAME, CARD_TYPE, DEFAULT_SECTION_ORDER, GRAPH_KEYS, HISTORY_SPARK_KEYS } from "./const";
+import { resolveCondition } from "./condition";
+import { CARD_NAME, CARD_TYPE, DEFAULT_SECTION_ORDER, GRAPH_KEYS, HISTORY_SPARK_KEYS, PRIMARY_SECTIONS } from "./const";
 import {
   type StatPeriod,
   type StatRow,
@@ -57,7 +58,7 @@ import {
 import { batteryEntityIds, batteryList } from "./health";
 import { hasKey, makeTranslator, type Translate } from "./i18n";
 import { morph } from "./morph";
-import { SECTION_RENDERERS, renderAlerts, renderChips, renderStatusChip, renderStatusPanel, sinceText } from "./sections";
+import { SECTION_RENDERERS, renderAlerts, renderChips, renderCompactNotice, renderHero, renderStatusChip } from "./sections";
 import { stationStatus, suggestPrefixes } from "./status";
 import { CARD_STYLES } from "./styles";
 import type {
@@ -317,10 +318,9 @@ class MushroomWeatherStationCard extends HTMLElement implements View {
   getCardSize(): number {
     const height = this._card?.offsetHeight || 0;
     if (height) return Math.ceil(height / 50);
-    const layout = this._config?.layout || "full";
-    if (layout === "chips") return 2;
+    if (this._config?.layout === "chips") return 2;
     const sections = this._card?.querySelectorAll(".section").length || 0;
-    return 4 + sections * (layout === "compact" ? 3 : 4);
+    return 8 + sections * 4;
   }
 
   /**
@@ -410,28 +410,38 @@ class MushroomWeatherStationCard extends HTMLElement implements View {
       ? ""
       : `<h3 class="section-label" id="sec-${id}"><span>${esc(title)}</span></h3>`;
     const labelAttr = compact ? `aria-label="${esc(title)}"` : `aria-labelledby="sec-${id}"`;
-    return `<section class="section" data-section="${id}" ${labelAttr}>${heading}${body}</section>`;
+    return `<section class="section ${PRIMARY_SECTIONS.has(id) ? "primary" : "secondary"}" data-section="${id}" ${labelAttr}>${heading}${body}</section>`;
   }
 
   historyHours(): number {
     return Math.min(48, Math.max(6, Number(this._config?.history_hours) || 24));
   }
 
+  wantSection(id: SectionId): boolean {
+    if (this._config?.layout !== "compact") return true;
+    const extra = this._config.compact_sections;
+    return Array.isArray(extra) && extra.includes(id);
+  }
+
   wantHourly(): boolean {
     if (!this._config?.weather_entity) return false;
+    // Compact shows a single forecast strip, and only when asked to.
+    if (!this.wantSection("forecast")) {
+      return this._config.show_hourly_forecast === true && !this._config.show_forecast;
+    }
     return this._config.show_hourly_forecast !== false;
   }
 
   wantPrecipTimeline(): boolean {
-    return this._config?.show_precip_timeline !== false && !this._config?.hide_rain;
+    return this.wantSection("rain") && this._config?.show_precip_timeline !== false && !this._config?.hide_rain;
   }
 
   wantComfort(): boolean {
-    return this._config?.show_comfort !== false && !this._config?.hide_comfort;
+    return this.wantSection("comfort") && this._config?.show_comfort !== false && !this._config?.hide_comfort;
   }
 
   wantRecords(): boolean {
-    return this._config?.show_records !== false && !this._config?.hide_records;
+    return this.wantSection("records") && this._config?.show_records !== false && !this._config?.hide_records;
   }
 
   private _sectionVisible(hideKey: keyof CardConfig, states: Array<HassEntity | null>): boolean {
@@ -1055,7 +1065,7 @@ class MushroomWeatherStationCard extends HTMLElement implements View {
   private async _ensureHistory(): Promise<void> {
     if (!this._hass || !this._config) return;
     const needSparks = this._config.show_history_sparklines !== false;
-    const needRose = this._config.show_wind_rose !== false;
+    const needRose = this.wantSection("wind") && this._config.show_wind_rose !== false;
     const needPrecip = this.wantPrecipTimeline();
     const needComfort = this.wantComfort();
     if (!needSparks && !needRose && !needPrecip && !needComfort) return;
@@ -1274,7 +1284,6 @@ class MushroomWeatherStationCard extends HTMLElement implements View {
     this.t = makeTranslator(language);
     this._numberLocale = numberLocaleFor(hass, language);
     setNumberLocale(this._numberLocale);
-    const { t } = this;
 
     const layout = this._config.layout || "full";
     const compact = layout === "compact";
@@ -1391,19 +1400,23 @@ class MushroomWeatherStationCard extends HTMLElement implements View {
     const isStale = ageMs != null && staleMinutes > 0 && ageMs > staleMinutes * 60000;
     const updatedLabel = ageMs == null ? null : relativeTime(new Date(Date.now() - ageMs), language);
 
-    const heroIcon = raining
-      ? (rr.raw ?? 0) >= 0.3
-        ? "mdi:weather-pouring"
-        : "mdi:weather-rainy"
-      : uvn != null && uvn >= 6
-        ? "mdi:weather-sunny"
-        : uvn != null && uvn >= 1
-          ? "mdi:weather-partly-cloudy"
-          : "mdi:weather-night";
+    const weatherSt = entityState(hass, this._config.weather_entity);
+    const wm2 = (st: HassEntity | null) => (/^w\b/i.test(unitOf(st) || "W") ? num(st?.state) : null);
+    const sky = resolveCondition({
+      raining,
+      rateInH: rr.raw == null ? null : convertValue(rr.raw, rr.src || "in/h", "imperial").value,
+      weather: weatherSt?.state,
+      sun: sun?.state,
+      elevation: num(sun?.attributes?.elevation as string | undefined),
+      uv: uvn,
+      irradiance: wm2(irr),
+      illuminance: num(lux?.state),
+    });
 
     const ctx: RenderCtx = {
       offline,
       compact,
+      sky,
       showConditions: this._sectionVisible("hide_conditions", [temp, feels, humidity, dew, high, low]),
       showWind: this._sectionVisible("hide_wind", [wind, gust, maxGust, wdir]),
       showRain: this._sectionVisible("hide_rain", [rate, today, event, week, month, year, lastRain]),
@@ -1433,69 +1446,31 @@ class MushroomWeatherStationCard extends HTMLElement implements View {
     };
 
     const showBody = layout !== "chips";
-    const showExtra = layout === "full" || compact;
     const showUpdated = this._config.show_updated !== false;
-
-    const subtitleBits: string[] = [];
-    if (offline) subtitleBits.push(sinceText(this, status.since));
-    if (live) subtitleBits.push(raining
-      ? t("header.raining", { rate: `${fmtNum(rr.value, 2)} ${this.unitStr("rain_rate", rate, rr.unit || "in/h")}` })
-      : t("header.live"));
-    if (hi.value != null || lo.value != null) {
-      subtitleBits.push(t("header.hilo", {
-        hi: hi.value == null ? "—" : Math.round(hi.value),
-        lo: lo.value == null ? "—" : Math.round(lo.value),
-      }));
-    }
 
     const order = normalizeSectionOrder(this._config.section_order);
     // Without sensors only the forecast has anything to say.
     const visible = live || offline ? order : order.filter((sid) => sid === "forecast" && !!this._config?.weather_entity);
-    const sectionsHtml = showExtra
-      ? visible.map((sid) => SECTION_RENDERERS[sid](this, ctx)).join("")
+    // Compact stops after the hero, plus a forecast strip when it is turned on.
+    const sectionsHtml = showBody
+      ? visible
+        .filter((sid) => this.wantSection(sid) || sid === "forecast")
+        .map((sid) => SECTION_RENDERERS[sid](this, ctx))
+        .join("")
       : "";
 
-    const weatherSt = entityState(hass, this._config.weather_entity);
     const skinOn = this._config.seasonal_skins !== false;
     const season = currentSeason(new Date(), this._config.hemisphere === "south" ? "south" : "north");
-    const skinClass = skinOn ? seasonalSkinClasses(season, weatherSt?.state || (raining ? "rainy" : null)) : "";
+    const skinClass = skinOn ? `${seasonalSkinClasses(season, sky.condition)}${live ? ` sky-${sky.sky}` : ""}` : "";
     const layoutClass = compact ? "compact" : layout === "chips" ? "chips-layout" : layout;
 
-    const heroSecondary = [
-      f.value != null ? t("header.feels", { v: Math.round(f.value) }) : "",
-      h != null ? t("header.rh", { v: Math.round(h) }) : "",
-    ].filter(Boolean).join(" · ");
-    const heroValue = tc.value == null ? "—" : `${Math.round(tc.value)}°`;
 
     const inner = `
       ${layout === "chips" ? (live ? renderChips(this, ctx, this._chipsExpanded) : renderStatusChip(this, status)) : ""}
       ${showBody ? `
         ${renderAlerts(this)}
-        <div class="header">
-          <div class="header-main">
-            <h2 class="title">${esc(name)}</h2>
-            <div class="subtitle">${esc(subtitleBits.join(" · "))}</div>
-          </div>
-          ${showUpdated && updatedLabel ? `
-            <div class="status-chip ${isStale ? "warn" : ""}" role="status" title="${esc(isStale ? t("status.stale_title") : t("status.updated_title"))}">
-              <span class="status-dot" aria-hidden="true"></span>
-              ${esc(isStale ? t("status.stale", { when: updatedLabel }) : updatedLabel)}
-            </div>
-          ` : showUpdated && offline ? `
-            <div class="status-chip off">
-              <span class="status-dot" aria-hidden="true"></span>
-              ${esc(t("health.offline"))}
-            </div>
-          ` : ""}
-        </div>
-        ${live ? `<button class="hero" data-key="temperature" data-entity="${esc(temp?.entity_id || "")}" aria-label="${esc(`${this.label("temperature", t("tile.temperature"))}: ${heroValue}${heroSecondary ? `, ${heroSecondary}` : ""}`)}">
-          <ha-icon icon="${heroIcon}" class="hero-icon" style="color:${iconColorVar(tColor)}" aria-hidden="true"></ha-icon>
-          <div class="hero-text" aria-hidden="true">
-            <div class="hero-primary">${heroValue}</div>
-            <div class="hero-secondary">${esc(heroSecondary)}</div>
-          </div>
-          <div class="hero-spark" aria-hidden="true">${this.histSpark("temperature")}</div>
-        </button>` : renderStatusPanel(this, status)}
+        ${renderHero(this, ctx, { name, updated: showUpdated ? updatedLabel : null, stale: isStale, station: status, showUpdated })}
+        ${compact && live && !this.wantSection("health") ? renderCompactNotice(this, ctx) : ""}
       ` : ""}
       ${sectionsHtml}
     `;

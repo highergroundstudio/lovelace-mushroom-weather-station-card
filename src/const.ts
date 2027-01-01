@@ -58,19 +58,22 @@ export const WIND_ROSE_LABELS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"] as 
 
 export const DEFAULT_SECTION_ORDER: SectionId[] = [
   "conditions",
+  "forecast",
   "wind",
   "rain",
   "sun",
-  "soil",
-  "lightning",
   "air",
   "station",
-  "health",
-  "records",
+  "soil",
+  "lightning",
   "comfort",
-  "forecast",
+  "records",
+  "health",
   "battery",
 ];
+
+/** Sections drawn at full weight. The rest are supporting detail. */
+export const PRIMARY_SECTIONS: ReadonlySet<SectionId> = new Set<SectionId>(["forecast", "wind", "rain"]);
 
 /** Default outdoor comfort band in imperial units (°F / %RH). */
 export const DEFAULT_COMFORT = {

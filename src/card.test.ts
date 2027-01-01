@@ -48,4 +48,12 @@ describe("card", () => {
     expect(skin(root, "dialog")).toBe(skin(root, "ha-card"));
     expect(skin(mount({ seasonal_skins: false }), "dialog")).toBeUndefined();
   });
+
+  it("keeps compact to current weather unless sections are asked for", () => {
+    const sections = (root: ShadowRoot) => [...root.querySelectorAll<HTMLElement>(".section")].map((s) => s.dataset.section);
+    expect(mount({ layout: "compact" }).querySelector(".hero-whole")?.textContent).toBe("70");
+    expect(sections(mount({ layout: "compact" }))).toEqual([]);
+    expect(sections(mount({ layout: "compact", compact_sections: ["wind"] }))).toEqual(["wind"]);
+    expect(sections(mount())).toContain("wind");
+  });
 });

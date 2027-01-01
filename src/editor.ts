@@ -48,14 +48,13 @@ async function loadHaComponents(): Promise<void> {
 /** Miniature wireframes for the layout picker. */
 const LAYOUT_THUMBS: Record<Layout, string> = {
   full: `<svg viewBox="0 0 60 44" aria-hidden="true">
-    <rect x="2" y="2" width="56" height="10" rx="3" class="t-hero"/>
-    ${[0, 1, 2, 3].map((i) => `<rect x="${2 + i * 14.5}" y="15" width="12" height="8" rx="2"/>`).join("")}
+    <rect x="2" y="2" width="56" height="21" rx="3" class="t-hero"/>
     ${[0, 1, 2, 3].map((i) => `<rect x="${2 + i * 14.5}" y="25" width="12" height="8" rx="2"/>`).join("")}
     ${[0, 1, 2, 3, 4].map((i) => `<rect x="${2 + i * 11.6}" y="36" width="9.6" height="6" rx="2"/>`).join("")}
   </svg>`,
   compact: `<svg viewBox="0 0 60 44" aria-hidden="true">
-    <rect x="2" y="2" width="56" height="7" rx="2" class="t-hero"/>
-    ${[0, 1].map((r) => [0, 1, 2, 3, 4].map((i) => `<rect x="${2 + i * 11.6}" y="${12 + r * 8}" width="9.6" height="6" rx="1.5"/>`).join("")).join("")}
+    <rect x="2" y="6" width="56" height="21" rx="3" class="t-hero"/>
+    ${[0, 1, 2, 3].map((i) => `<rect x="${2 + i * 14.5}" y="30" width="12" height="8" rx="2"/>`).join("")}
   </svg>`,
   chips: `<svg viewBox="0 0 60 44" aria-hidden="true">
     ${[0, 1, 2, 3].map((i) => `<rect x="${2 + i * 12}" y="17" width="10" height="9" rx="4.5"/>`).join("")}
@@ -152,6 +151,12 @@ class MushroomWeatherStationCardEditor extends HTMLElement {
     } else if (section === "units") {
       if (value) next.units![key] = String(value);
       else delete next.units![key];
+    } else if (key.startsWith("compact_section_")) {
+      const id = key.slice("compact_section_".length) as SectionId;
+      const list = (Array.isArray(next.compact_sections) ? next.compact_sections : []).filter((s) => s !== id);
+      if (value) list.push(id);
+      if (list.length) next.compact_sections = list;
+      else delete next.compact_sections;
     } else if (
       key === "show_empty" ||
       key === "show_forecast" ||
@@ -444,6 +449,9 @@ class MushroomWeatherStationCardEditor extends HTMLElement {
         <div id="alert-picker"></div>
         <div id="sun-picker"></div>
         <div id="moon-picker"></div>
+        ${layout === "compact" ? `<h3>${esc(t("editor.compact_sections"))}</h3>
+        <p class="help">${esc(t("editor.compact_sections_help"))}</p>
+        <div id="compact-switches" class="switch-list"></div>` : ""}
         <h3>${esc(t("editor.sections"))}</h3>
         <p class="help">${esc(t("editor.sections_help"))}</p>
         <div id="section-switches" class="switch-list"></div>
@@ -585,6 +593,16 @@ class MushroomWeatherStationCardEditor extends HTMLElement {
         sw("show_beaufort", "sw_beaufort"),
       ]);
       this._fillSwitches(
+        "compact-switches",
+        order
+          .filter((id) => id !== "conditions")
+          .map((id) => ({
+            key: `compact_section_${id}`,
+            title: t(`section.${id}` as TranslationKey),
+            checked: !!c.compact_sections?.includes?.(id),
+          })),
+      );
+      this._fillSwitches(
         "section-switches",
         ["conditions", "wind", "rain", "sun", "soil", "lightning", "air", "more", "health", "records", "comfort", "battery"]
           .map((id) => sw(`hide_${id}`, `hide_${id}`)),
@@ -680,7 +698,7 @@ class MushroomWeatherStationCardEditor extends HTMLElement {
     host.appendChild(picker);
   }
 
-  private _fillSwitches(hostId: string, items: Array<{ key: string; title: string; help?: string }>): void {
+  private _fillSwitches(hostId: string, items: Array<{ key: string; title: string; help?: string; checked?: boolean }>): void {
     const host = this.shadowRoot!.getElementById(hostId);
     if (!host) return;
     host.replaceChildren();
@@ -709,7 +727,9 @@ class MushroomWeatherStationCardEditor extends HTMLElement {
         "seasonal_skins",
         "derive_missing",
       ]);
-      if (item.key === "show_hourly_forecast") {
+      if (item.checked != null) {
+        sw.checked = item.checked;
+      } else if (item.key === "show_hourly_forecast") {
         // Match card: unset + weather_entity ⇒ on; explicit false ⇒ off.
         const raw = this._config.show_hourly_forecast;
         sw.checked = raw === false ? false : raw === true ? true : !!this._config.weather_entity;

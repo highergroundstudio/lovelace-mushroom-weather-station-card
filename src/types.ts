@@ -64,6 +64,8 @@ export interface CardConfig {
   actions?: Record<string, TileActions>;
   thresholds?: Record<string, ThresholdRule[]>;
   section_order?: SectionId[];
+  /** Sections the compact layout adds below the hero (none by default). */
+  compact_sections?: SectionId[];
   /** UI language (`en`, `de`, …). Defaults to the Home Assistant user language. */
   language?: string;
   /** Tap numeric tiles to open the history graph popup instead of more-info. */
