@@ -89,7 +89,7 @@ const snap = async (repeat = 1) => {
 };
 await p.evaluate(() => window.scrollTo(0, 120));
 await snap(3);
-await card(p, "full").locator('.tile[data-key="temperature"]').click();
+await card(p, "full").locator('.hero-now').click();
 await p.waitForTimeout(500);
 await snap(2);
 const chart = card(p, "full").locator(".graph-chart");

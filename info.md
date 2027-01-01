@@ -8,7 +8,8 @@ Lovelace card for personal weather station sensors (Ecowitt, Ambient, Fine Offse
 
 - One `prefix` field maps Ecowitt-style entities
 - Home Assistant entity pickers for every override
-- Layouts: `full`, `compact`, glance `chips` with expand
+- Current weather first: large temperature, sky condition, and four key readings
+- Layouts: `full`, `compact` (current weather only), glance `chips` with expand
 - Custom section order (drag-and-drop in the editor)
 - Hourly + daily forecast with precip %
 - History sparklines, wind rose, precip timeline

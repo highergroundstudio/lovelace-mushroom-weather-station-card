@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+Current weather comes first.
+
+- **New hero** — large temperature with its tenth and unit, the sky condition in words, layered weather artwork, feels-like, high / low, a 24 h temperature curve, and four key readings. Each reading opens its own sensor. The old Conditions tiles are folded into it, so the humidity sparkline is gone; tap humidity for its history
+- **Correct weather icon** — uses the rain gauge, then `weather_entity`, then sunlight compared with the sun's height. A dark overcast noon no longer shows a moon. Without a weather entity or light data it shows a neutral icon instead of guessing
+- **Clear hierarchy** — forecast, wind and rain are the main sections; the rest are quiet rows. Forecast now follows the hero unless you set `section_order`
+- **Compact is compact** — current weather, four readings, a one-line battery / offline warning, and a forecast strip when `show_forecast` is on. To bring sections back, list them in `compact_sections` or switch them on in the editor
+- **Sky tint** — the top of the card follows the weather; `seasonal_skins: false` turns it off
+
+Also in this release:
+
 - **Theme font everywhere** — the main temperature, tiles, chips and alerts are buttons, which browsers set in their own system font; they now use the dashboard font
 - **Rain stays blue** — rain bars, the precipitation timeline, the month progress bar and rain graphs no longer take the seasonal skin color
 - **Graph popup follows the seasonal skin**

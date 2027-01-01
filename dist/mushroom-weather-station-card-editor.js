@@ -45,17 +45,17 @@ const PREFIX_MAP = {
 };
 const DEFAULT_SECTION_ORDER = [
   "conditions",
+  "forecast",
   "wind",
   "rain",
   "sun",
-  "soil",
-  "lightning",
   "air",
   "station",
-  "health",
-  "records",
+  "soil",
+  "lightning",
   "comfort",
-  "forecast",
+  "records",
+  "health",
   "battery"
 ];
 const DEFAULT_COMFORT = {
@@ -322,9 +322,22 @@ const de = {
   "battery.pct": "Stationsbatterie {pct}",
   "header.live": "Live-Station",
   "header.raining": "Regen · {rate}",
-  "header.hilo": "H {hi}° / T {lo}°",
-  "header.feels": "Gefühlt {v}°",
-  "header.rh": "{v}% rF",
+  "glance.rain_today": "Regen heute",
+  "condition.clear-night": "Klar",
+  "condition.cloudy": "Bewölkt",
+  "condition.exceptional": "Unwetter",
+  "condition.fog": "Nebel",
+  "condition.hail": "Hagel",
+  "condition.lightning": "Blitze",
+  "condition.lightning-rainy": "Gewitter",
+  "condition.partlycloudy": "Teilweise bewölkt",
+  "condition.pouring": "Starkregen",
+  "condition.rainy": "Regen",
+  "condition.snowy": "Schnee",
+  "condition.snowy-rainy": "Schneeregen",
+  "condition.sunny": "Sonnig",
+  "condition.windy": "Windig",
+  "condition.windy-variant": "Windig",
   "status.stale": "Veraltet · {when}",
   "status.stale_title": "Daten sind möglicherweise veraltet",
   "status.updated_title": "Letzte Sensoraktualisierung",
@@ -558,9 +571,22 @@ const en = {
   // Header / status
   "header.live": "Live station",
   "header.raining": "Raining · {rate}",
-  "header.hilo": "H {hi}° / L {lo}°",
-  "header.feels": "Feels {v}°",
-  "header.rh": "{v}% RH",
+  "glance.rain_today": "Rain today",
+  "condition.clear-night": "Clear",
+  "condition.cloudy": "Cloudy",
+  "condition.exceptional": "Severe weather",
+  "condition.fog": "Foggy",
+  "condition.hail": "Hail",
+  "condition.lightning": "Lightning",
+  "condition.lightning-rainy": "Thunderstorm",
+  "condition.partlycloudy": "Partly cloudy",
+  "condition.pouring": "Heavy rain",
+  "condition.rainy": "Rain",
+  "condition.snowy": "Snow",
+  "condition.snowy-rainy": "Sleet",
+  "condition.sunny": "Sunny",
+  "condition.windy": "Windy",
+  "condition.windy-variant": "Windy",
   "status.stale": "Stale · {when}",
   "status.stale_title": "Data may be stale",
   "status.updated_title": "Last sensor update",
@@ -675,9 +701,11 @@ const en = {
   "editor.layout_full": "Full station",
   "editor.layout_compact": "Compact",
   "editor.layout_chips": "Chips glance bar",
-  "editor.layout_full_help": "Hero, every section, forecast",
-  "editor.layout_compact_help": "Denser tiles, no section titles",
+  "editor.layout_full_help": "Current weather, then every section",
+  "editor.layout_compact_help": "Current weather and four key readings",
   "editor.layout_chips_help": "One-line glance, tap to expand",
+  "editor.compact_sections": "Extra sections in compact",
+  "editor.compact_sections_help": "Compact shows current weather only. Turn on any section you want below it.",
   "editor.prefix": "Entity prefix",
   "editor.unit_system": "Unit system",
   "editor.unit_native": "Native (as reported)",
@@ -743,7 +771,7 @@ const en = {
   "editor.sw_hourly": "Show hourly forecast",
   "editor.sw_hourly_help": "12–24h strip with precip % and temp.",
   "editor.sw_sparks": "History sparklines",
-  "editor.sw_sparks_help": "Mini charts on temp, humidity, wind, pressure.",
+  "editor.sw_sparks_help": "Mini charts on temperature, wind and pressure.",
   "editor.sw_rose": "Wind rose",
   "editor.sw_rose_help": "Direction distribution from history.",
   "editor.sw_alerts": "Weather alerts banner",
@@ -761,7 +789,7 @@ const en = {
   "editor.sw_beaufort": "Show Beaufort scale",
   "editor.sw_beaufort_help": "Add Beaufort number on the wind speed tile.",
   "editor.hide_conditions": "Hide conditions",
-  "editor.hide_conditions_help": "Outdoor, feels like, high / low, humidity, dew point",
+  "editor.hide_conditions_help": "Dew point. Temperature, feels like, high / low and humidity stay at the top.",
   "editor.hide_wind": "Hide wind",
   "editor.hide_wind_help": "Compass, rose, speed, gust, max gust",
   "editor.hide_rain": "Hide rain",
@@ -864,9 +892,22 @@ const es = {
   "battery.pct": "Batería de la estación {pct}",
   "header.live": "Estación en vivo",
   "header.raining": "Lloviendo · {rate}",
-  "header.hilo": "Máx {hi}° / Mín {lo}°",
-  "header.feels": "Sensación {v}°",
-  "header.rh": "{v}% HR",
+  "glance.rain_today": "Lluvia hoy",
+  "condition.clear-night": "Despejado",
+  "condition.cloudy": "Nublado",
+  "condition.exceptional": "Tiempo severo",
+  "condition.fog": "Niebla",
+  "condition.hail": "Granizo",
+  "condition.lightning": "Relámpagos",
+  "condition.lightning-rainy": "Tormenta",
+  "condition.partlycloudy": "Parcialmente nublado",
+  "condition.pouring": "Lluvia intensa",
+  "condition.rainy": "Lluvia",
+  "condition.snowy": "Nieve",
+  "condition.snowy-rainy": "Aguanieve",
+  "condition.sunny": "Soleado",
+  "condition.windy": "Ventoso",
+  "condition.windy-variant": "Ventoso",
   "status.stale": "Antiguo · {when}",
   "status.stale_title": "Los datos pueden estar desactualizados",
   "status.updated_title": "Última actualización",
@@ -1093,9 +1134,22 @@ const fr = {
   "battery.pct": "Batterie station {pct}",
   "header.live": "Station en direct",
   "header.raining": "Pluie · {rate}",
-  "header.hilo": "Max {hi}° / Min {lo}°",
-  "header.feels": "Ressenti {v}°",
-  "header.rh": "{v}% HR",
+  "glance.rain_today": "Pluie du jour",
+  "condition.clear-night": "Nuit claire",
+  "condition.cloudy": "Nuageux",
+  "condition.exceptional": "Temps violent",
+  "condition.fog": "Brouillard",
+  "condition.hail": "Grêle",
+  "condition.lightning": "Éclairs",
+  "condition.lightning-rainy": "Orage",
+  "condition.partlycloudy": "Partiellement nuageux",
+  "condition.pouring": "Forte pluie",
+  "condition.rainy": "Pluie",
+  "condition.snowy": "Neige",
+  "condition.snowy-rainy": "Neige fondue",
+  "condition.sunny": "Ensoleillé",
+  "condition.windy": "Venteux",
+  "condition.windy-variant": "Venteux",
   "status.stale": "Ancien · {when}",
   "status.stale_title": "Les données peuvent être anciennes",
   "status.updated_title": "Dernière mise à jour",
@@ -1321,9 +1375,22 @@ const nl = {
   "battery.pct": "Stationsbatterij {pct}",
   "header.live": "Live station",
   "header.raining": "Regen · {rate}",
-  "header.hilo": "H {hi}° / L {lo}°",
-  "header.feels": "Gevoel {v}°",
-  "header.rh": "{v}% RV",
+  "glance.rain_today": "Regen vandaag",
+  "condition.clear-night": "Helder",
+  "condition.cloudy": "Bewolkt",
+  "condition.exceptional": "Noodweer",
+  "condition.fog": "Mist",
+  "condition.hail": "Hagel",
+  "condition.lightning": "Bliksem",
+  "condition.lightning-rainy": "Onweer",
+  "condition.partlycloudy": "Halfbewolkt",
+  "condition.pouring": "Zware regen",
+  "condition.rainy": "Regen",
+  "condition.snowy": "Sneeuw",
+  "condition.snowy-rainy": "Natte sneeuw",
+  "condition.sunny": "Zonnig",
+  "condition.windy": "Winderig",
+  "condition.windy-variant": "Winderig",
   "status.stale": "Verouderd · {when}",
   "status.stale_title": "Gegevens kunnen verouderd zijn",
   "status.updated_title": "Laatste sensorupdate",
@@ -1526,14 +1593,13 @@ async function loadHaComponents() {
 }
 const LAYOUT_THUMBS = {
   full: `<svg viewBox="0 0 60 44" aria-hidden="true">
-    <rect x="2" y="2" width="56" height="10" rx="3" class="t-hero"/>
-    ${[0, 1, 2, 3].map((i) => `<rect x="${2 + i * 14.5}" y="15" width="12" height="8" rx="2"/>`).join("")}
+    <rect x="2" y="2" width="56" height="21" rx="3" class="t-hero"/>
     ${[0, 1, 2, 3].map((i) => `<rect x="${2 + i * 14.5}" y="25" width="12" height="8" rx="2"/>`).join("")}
     ${[0, 1, 2, 3, 4].map((i) => `<rect x="${2 + i * 11.6}" y="36" width="9.6" height="6" rx="2"/>`).join("")}
   </svg>`,
   compact: `<svg viewBox="0 0 60 44" aria-hidden="true">
-    <rect x="2" y="2" width="56" height="7" rx="2" class="t-hero"/>
-    ${[0, 1].map((r) => [0, 1, 2, 3, 4].map((i) => `<rect x="${2 + i * 11.6}" y="${12 + r * 8}" width="9.6" height="6" rx="1.5"/>`).join("")).join("")}
+    <rect x="2" y="6" width="56" height="21" rx="3" class="t-hero"/>
+    ${[0, 1, 2, 3].map((i) => `<rect x="${2 + i * 14.5}" y="30" width="12" height="8" rx="2"/>`).join("")}
   </svg>`,
   chips: `<svg viewBox="0 0 60 44" aria-hidden="true">
     ${[0, 1, 2, 3].map((i) => `<rect x="${2 + i * 12}" y="17" width="10" height="9" rx="4.5"/>`).join("")}
@@ -1620,6 +1686,12 @@ class MushroomWeatherStationCardEditor extends HTMLElement {
     } else if (section === "units") {
       if (value) next.units[key] = String(value);
       else delete next.units[key];
+    } else if (key.startsWith("compact_section_")) {
+      const id = key.slice("compact_section_".length);
+      const list = (Array.isArray(next.compact_sections) ? next.compact_sections : []).filter((s) => s !== id);
+      if (value) list.push(id);
+      if (list.length) next.compact_sections = list;
+      else delete next.compact_sections;
     } else if (key === "show_empty" || key === "show_forecast" || key === "show_hourly_forecast" || key === "show_history_sparklines" || key === "show_wind_rose" || key === "show_alerts" || key === "show_precip_timeline" || key === "show_records" || key === "show_comfort" || key === "seasonal_skins" || key === "tablet_mode" || key === "show_updated" || key === "show_beaufort" || key === "graph_popup" || key === "derive_missing" || String(key).startsWith("hide_")) {
       next[key] = !!value;
     } else if (key === "comfort_temp_min" || key === "comfort_temp_max") {
@@ -1866,6 +1938,9 @@ class MushroomWeatherStationCardEditor extends HTMLElement {
         <div id="alert-picker"></div>
         <div id="sun-picker"></div>
         <div id="moon-picker"></div>
+        ${layout === "compact" ? `<h3>${esc(t("editor.compact_sections"))}</h3>
+        <p class="help">${esc(t("editor.compact_sections_help"))}</p>
+        <div id="compact-switches" class="switch-list"></div>` : ""}
         <h3>${esc(t("editor.sections"))}</h3>
         <p class="help">${esc(t("editor.sections_help"))}</p>
         <div id="section-switches" class="switch-list"></div>
@@ -2003,6 +2078,14 @@ class MushroomWeatherStationCardEditor extends HTMLElement {
         sw("show_beaufort", "sw_beaufort")
       ]);
       this._fillSwitches(
+        "compact-switches",
+        order.filter((id) => id !== "conditions").map((id) => ({
+          key: `compact_section_${id}`,
+          title: t(`section.${id}`),
+          checked: !!c.compact_sections?.includes?.(id)
+        }))
+      );
+      this._fillSwitches(
         "section-switches",
         ["conditions", "wind", "rain", "sun", "soil", "lightning", "air", "more", "health", "records", "comfort", "battery"].map((id) => sw(`hide_${id}`, `hide_${id}`))
       );
@@ -2101,7 +2184,9 @@ class MushroomWeatherStationCardEditor extends HTMLElement {
         "seasonal_skins",
         "derive_missing"
       ]);
-      if (item.key === "show_hourly_forecast") {
+      if (item.checked != null) {
+        sw.checked = item.checked;
+      } else if (item.key === "show_hourly_forecast") {
         const raw = this._config.show_hourly_forecast;
         sw.checked = raw === false ? false : raw === true ? true : !!this._config.weather_entity;
       } else if (defaultsOn.has(item.key)) {
