@@ -1461,6 +1461,21 @@ const de = {
   "status.stale_title": "Daten sind möglicherweise veraltet",
   "status.updated_title": "Letzte Sensoraktualisierung",
   "hint.setup": "{prefix} setzen (z. B. {example}) oder Entitäten im Karteneditor wählen.",
+  "setup.title": "Wetterstation verbinden",
+  "setup.none_prefix": "Keine Sensoren beginnen mit {prefix}.",
+  "setup.none": "Diese Karte weiß noch nicht, welche Sensoren sie nutzen soll.",
+  "setup.none_picked": "Keiner der gewählten Sensoren existiert in Home Assistant.",
+  "setup.found": "In Home Assistant gefundene Stationen",
+  "setup.matches": "{n} passende Sensoren",
+  "setup.step_edit": "Diese Karte im Dashboard-Editor öffnen.",
+  "setup.step_found": "{field} auf {prefix} setzen.",
+  "setup.step_prefix": "{field} auf den Anfang der Sensornamen setzen. Bei {entity} ist das {example}.",
+  "setup.step_pick": "Andere Namen? Jeden Sensor unter {tab} auswählen.",
+  "starting.title": "Home Assistant startet",
+  "starting.body": "Die Sensoren erscheinen hier in Kürze.",
+  "offline.title": "Zurzeit keine Messwerte",
+  "offline.body": "Die Sensoren der Station sind nicht verfügbar. Prüfe, ob Station und Gateway Strom und eine Netzwerkverbindung haben. Die Messwerte erscheinen dann von selbst wieder.",
+  "offline.since": "Keine Messwerte seit {when}",
   "chips.more": "Mehr",
   "chips.less": "Weniger",
   "chips.region": "Wetter-Überblick",
@@ -1516,6 +1531,7 @@ const de = {
   "health.all_ok": "Alle {total} Sensoren melden",
   "health.reporting": "{ok} von {total} Sensoren melden",
   "health.offline": "Offline",
+  "health.show": "{n} betroffene Sensoren anzeigen",
   "health.stale": "Still {when}",
   "health.batteries": "Batterien",
   "health.battery_low": "schwach",
@@ -1694,6 +1710,21 @@ const en = {
   "status.stale_title": "Data may be stale",
   "status.updated_title": "Last sensor update",
   "hint.setup": "Set {prefix} (e.g. {example}) or pick entities in the card editor.",
+  "setup.title": "Connect your weather station",
+  "setup.none_prefix": "No sensors start with {prefix}.",
+  "setup.none": "This card does not know which sensors to use yet.",
+  "setup.none_picked": "None of the chosen sensors exist in Home Assistant.",
+  "setup.found": "Stations found in Home Assistant",
+  "setup.matches": "{n} matching sensors",
+  "setup.step_edit": "Open this card in the dashboard editor.",
+  "setup.step_found": "Set {field} to {prefix}.",
+  "setup.step_prefix": "Set {field} to the start of your sensor names. For {entity} that is {example}.",
+  "setup.step_pick": "Different names? Pick each sensor under {tab}.",
+  "starting.title": "Home Assistant is starting",
+  "starting.body": "Your sensors will appear here in a moment.",
+  "offline.title": "No readings right now",
+  "offline.body": "Your station’s sensors are unavailable. Check that the station and its gateway have power and a network connection. Readings return here on their own.",
+  "offline.since": "No readings since {when}",
   "chips.more": "More",
   "chips.less": "Less",
   "chips.region": "Weather glance",
@@ -1756,6 +1787,7 @@ const en = {
   "health.all_ok": "All {total} sensors reporting",
   "health.reporting": "{ok} of {total} sensors reporting",
   "health.offline": "Offline",
+  "health.show": "Show {n} affected sensors",
   "health.stale": "Quiet {when}",
   "health.batteries": "Batteries",
   "health.battery_low": "low",
@@ -1999,6 +2031,21 @@ const es = {
   "status.stale_title": "Los datos pueden estar desactualizados",
   "status.updated_title": "Última actualización",
   "hint.setup": "Define {prefix} (p. ej. {example}) o elige entidades en el editor.",
+  "setup.title": "Conecta tu estación meteorológica",
+  "setup.none_prefix": "Ningún sensor empieza por {prefix}.",
+  "setup.none": "Esta tarjeta aún no sabe qué sensores usar.",
+  "setup.none_picked": "Ninguno de los sensores elegidos existe en Home Assistant.",
+  "setup.found": "Estaciones encontradas en Home Assistant",
+  "setup.matches": "{n} sensores coincidentes",
+  "setup.step_edit": "Abre esta tarjeta en el editor del panel.",
+  "setup.step_found": "Pon {prefix} en {field}.",
+  "setup.step_prefix": "En {field}, pon el inicio del nombre de tus sensores. Para {entity} es {example}.",
+  "setup.step_pick": "¿Otros nombres? Elige cada sensor en {tab}.",
+  "starting.title": "Home Assistant se está iniciando",
+  "starting.body": "Tus sensores aparecerán aquí en un momento.",
+  "offline.title": "Sin lecturas por ahora",
+  "offline.body": "Los sensores de la estación no están disponibles. Comprueba que la estación y su puerta de enlace tengan corriente y conexión de red. Las lecturas volverán solas.",
+  "offline.since": "Sin lecturas desde: {when}",
   "chips.more": "Más",
   "chips.less": "Menos",
   "chips.region": "Resumen del tiempo",
@@ -2054,6 +2101,7 @@ const es = {
   "health.all_ok": "Los {total} sensores informan",
   "health.reporting": "{ok} de {total} sensores informan",
   "health.offline": "Sin conexión",
+  "health.show": "Mostrar {n} sensores afectados",
   "health.stale": "Sin datos {when}",
   "health.batteries": "Baterías",
   "health.battery_low": "baja",
@@ -2225,6 +2273,21 @@ const fr = {
   "status.stale_title": "Les données peuvent être anciennes",
   "status.updated_title": "Dernière mise à jour",
   "hint.setup": "Définissez {prefix} (ex. {example}) ou choisissez les entités dans l’éditeur.",
+  "setup.title": "Connectez votre station météo",
+  "setup.none_prefix": "Aucun capteur ne commence par {prefix}.",
+  "setup.none": "Cette carte ne sait pas encore quels capteurs utiliser.",
+  "setup.none_picked": "Aucun des capteurs choisis n’existe dans Home Assistant.",
+  "setup.found": "Stations trouvées dans Home Assistant",
+  "setup.matches": "{n} capteurs correspondants",
+  "setup.step_edit": "Ouvrez cette carte dans l’éditeur du tableau de bord.",
+  "setup.step_found": "Réglez {field} sur {prefix}.",
+  "setup.step_prefix": "Réglez {field} sur le début du nom de vos capteurs. Pour {entity}, c’est {example}.",
+  "setup.step_pick": "Des noms différents ? Choisissez chaque capteur sous {tab}.",
+  "starting.title": "Home Assistant démarre",
+  "starting.body": "Vos capteurs apparaîtront ici dans un instant.",
+  "offline.title": "Aucune mesure pour le moment",
+  "offline.body": "Les capteurs de la station sont indisponibles. Vérifiez que la station et sa passerelle sont alimentées et connectées au réseau. Les mesures reviendront d’elles-mêmes.",
+  "offline.since": "Aucune mesure depuis : {when}",
   "chips.more": "Plus",
   "chips.less": "Moins",
   "chips.region": "Aperçu météo",
@@ -2280,6 +2343,7 @@ const fr = {
   "health.all_ok": "Les {total} capteurs répondent",
   "health.reporting": "{ok} capteurs sur {total} répondent",
   "health.offline": "Hors ligne",
+  "health.show": "Afficher les {n} capteurs concernés",
   "health.stale": "Silencieux {when}",
   "health.batteries": "Batteries",
   "health.battery_low": "faible",
@@ -2450,6 +2514,21 @@ const nl = {
   "status.stale_title": "Gegevens kunnen verouderd zijn",
   "status.updated_title": "Laatste sensorupdate",
   "hint.setup": "Stel {prefix} in (bv. {example}) of kies entiteiten in de editor.",
+  "setup.title": "Verbind je weerstation",
+  "setup.none_prefix": "Geen sensoren beginnen met {prefix}.",
+  "setup.none": "Deze kaart weet nog niet welke sensoren ze moet gebruiken.",
+  "setup.none_picked": "Geen van de gekozen sensoren bestaat in Home Assistant.",
+  "setup.found": "Stations gevonden in Home Assistant",
+  "setup.matches": "{n} passende sensoren",
+  "setup.step_edit": "Open deze kaart in de dashboardeditor.",
+  "setup.step_found": "Stel {field} in op {prefix}.",
+  "setup.step_prefix": "Stel {field} in op het begin van je sensornamen. Bij {entity} is dat {example}.",
+  "setup.step_pick": "Andere namen? Kies elke sensor onder {tab}.",
+  "starting.title": "Home Assistant start op",
+  "starting.body": "Je sensoren verschijnen hier zo.",
+  "offline.title": "Op dit moment geen metingen",
+  "offline.body": "De sensoren van het station zijn niet beschikbaar. Controleer of het station en de gateway stroom en een netwerkverbinding hebben. De metingen komen vanzelf terug.",
+  "offline.since": "Geen metingen sinds {when}",
   "chips.more": "Meer",
   "chips.less": "Minder",
   "chips.region": "Weeroverzicht",
@@ -2505,6 +2584,7 @@ const nl = {
   "health.all_ok": "Alle {total} sensoren melden",
   "health.reporting": "{ok} van {total} sensoren melden",
   "health.offline": "Offline",
+  "health.show": "Toon {n} getroffen sensoren",
   "health.stale": "Stil {when}",
   "health.batteries": "Batterijen",
   "health.battery_low": "laag",
@@ -2595,8 +2675,8 @@ function translate(lang, key, vars) {
   return fill(template, vars);
 }
 function makeTranslator(lang) {
-  const code = resolveLanguage(lang);
-  return (key, vars) => translate(code, key, vars);
+  const code2 = resolveLanguage(lang);
+  return (key, vars) => translate(code2, key, vars);
 }
 function hasKey(key) {
   return Object.prototype.hasOwnProperty.call(en, key);
@@ -2633,6 +2713,7 @@ function syncAttributes(from, to) {
   const prev = from.attributes;
   for (let i = prev.length - 1; i >= 0; i--) {
     const attr = prev[i];
+    if (attr.localName === "open" && from.tagName === "DETAILS") continue;
     if (!to.hasAttributeNS(attr.namespaceURI, attr.localName)) {
       from.removeAttributeNS(attr.namespaceURI, attr.localName);
     }
@@ -2751,6 +2832,7 @@ const renderComfort = (v, ctx) => {
   };
   const stats = comfortStats(tempPts, humPts, band, win);
   if (!stats.samples.length && !(stats.hoursTotal > 0)) {
+    if (ctx.offline) return "";
     return v.wrapSection("comfort", ctx.compact, `<div class="hint">${esc(t("comfort.empty"))}</div>`);
   }
   const target = v.config.unit_system || "native";
@@ -2843,6 +2925,7 @@ const renderForecast = (v, ctx) => {
   }
   return v.wrapSection("forecast", ctx.compact, body);
 };
+const MAX_OPEN_ISSUES = 4;
 const renderHealth = (v, ctx) => {
   if (!ctx.showHealth || !v.hass) return "";
   const { t } = v;
@@ -2859,7 +2942,7 @@ const renderHealth = (v, ctx) => {
   const ok = problems === 0;
   const summary = report.freshnessKnown ? ok ? t("health.all_ok", { total: report.total }) : t("health.reporting", { ok: report.ok, total: report.total }) : ok ? t("health.all_online", { total: report.total }) : t("health.online", { ok: report.ok, total: report.total });
   const issues = [
-    ...report.offline.map((s) => ({ ...s, note: t("health.offline"), icon: "mdi:lan-disconnect", cls: "bad" })),
+    ...report.offline.map((s) => ({ ...s, note: t("health.offline"), icon: "mdi:lan-disconnect", cls: ctx.offline ? "" : "bad" })),
     ...report.stale.map((s) => ({
       ...s,
       note: t("health.stale", { when: relativeTime(new Date(Date.now() - (s.ageMs || 0)), v.locale) }),
@@ -2867,12 +2950,14 @@ const renderHealth = (v, ctx) => {
       cls: "warn"
     }))
   ];
-  const issueHtml = issues.length ? `<ul class="health-list" aria-label="${esc(t("health.offline"))}">${issues.map((s) => `<li><button class="health-row ${s.cls}" data-key="${esc(s.key)}" data-entity="${esc(s.entityId)}">
+  const issueList = issues.length ? `<ul class="health-list" aria-label="${esc(t("health.offline"))}">${issues.map((s) => `<li><button class="health-row ${s.cls}" data-key="${esc(s.key)}" data-entity="${esc(s.entityId)}">
           <ha-icon icon="${s.icon}" aria-hidden="true"></ha-icon>
           <span class="health-name">${esc(s.name)}</span>
           <span class="health-note">${esc(s.note)}</span>
         </button></li>`).join("")}</ul>` : "";
-  const battHtml = report.batteries.length ? `<div class="health-sub">${esc(t("health.batteries"))}</div>
+  const issueHtml = issues.length > MAX_OPEN_ISSUES ? `<details class="health-more"><summary>${esc(t("health.show", { n: issues.length }))}</summary>${issueList}</details>` : issueList;
+  const showBatteries = ctx.offline ? report.batteries.some((b) => b.known) : report.batteries.length > 0;
+  const battHtml = showBatteries ? `<div class="health-sub">${esc(t("health.batteries"))}</div>
       <ul class="health-batteries">${report.batteries.map((b) => {
     const value = !b.known ? t("health.battery_unknown") : b.level != null ? `${Math.round(b.level)}%` : b.low ? t("health.battery_low") : t("health.battery_ok");
     return `<li><button class="health-batt ${b.low ? "low" : ""}" data-key="battery_${esc(b.entityId)}" data-entity="${esc(b.entityId)}" aria-label="${esc(`${b.name}: ${value}${b.low && b.level != null ? ` (${t("health.battery_low")})` : ""}`)}">
@@ -2883,8 +2968,8 @@ const renderHealth = (v, ctx) => {
   }).join("")}</ul>` : "";
   const sigVal = num(signal?.state);
   const signalTile = signal ? `<div class="grid">${v.tile("signal_strength", v.label("signal_strength", t("tile.signal_strength")), signal, sigVal == null ? "—" : `${fmtNum(sigVal, 0)} ${esc(v.unitStr("signal_strength", signal, unitOf(signal)))}`.trim(), "mdi:wifi", "teal")}</div>` : "";
-  const body = `<div class="health-summary ${ok ? "ok" : "warn"}" role="status">
-      <ha-icon icon="${ok ? "mdi:check-network-outline" : "mdi:alert-network-outline"}" aria-hidden="true"></ha-icon>
+  const body = `<div class="health-summary ${ok ? "ok" : ctx.offline ? "off" : "warn"}" role="status">
+      <ha-icon icon="${ok ? "mdi:check-network-outline" : "mdi:network-off-outline"}" aria-hidden="true"></ha-icon>
       <span>${esc(summary)}</span>
     </div>
     ${issueHtml}
@@ -3021,6 +3106,7 @@ const renderRecords = (v, ctx) => {
     return { value, when: when(ex) };
   };
   if (!book || !book.hottest && !book.coldest && !book.peakGust && !book.peakRainRate && !book.wettestDay) {
+    if (ctx.offline) return "";
     return v.wrapSection("records", ctx.compact, `<div class="hint">${esc(t("records.empty", { period: period.toLowerCase() }))}</div>`);
   }
   const rows = [
@@ -3141,7 +3227,7 @@ const renderWind = (v, ctx) => {
     ${rose}
     <div class="grid wind-grid">
       ${v.tile("wind_speed", v.label("wind_speed", speedLabel), ctx.wind, ctx.ws.value == null ? "—" : `${fmtNum(ctx.ws.value, 1)} ${esc(v.unitStr("wind_speed", ctx.wind, ctx.ws.unit || "mph"))}`, "mdi:weather-windy", v.color("wind_speed", ctx.ws.raw, "teal", ctx.ws.src || "mph"), v.histSpark("wind_speed"))}
-      ${v.tile("wind_gust", v.label("wind_gust", t("tile.wind_gust")), ctx.gust, ctx.wg.value == null ? "—" : `${fmtNum(ctx.wg.value, 1)}`, "mdi:windsock", v.color("wind_gust", ctx.wg.raw, "teal", ctx.wg.src || "mph"))}
+      ${v.tile("wind_gust", v.label("wind_gust", t("tile.wind_gust")), ctx.gust, v.fmt("wind_gust", ctx.gust, 1, "mph"), "mdi:windsock", v.color("wind_gust", ctx.wg.raw, "teal", ctx.wg.src || "mph"))}
       ${v.tile("max_gust", v.label("max_gust", t("tile.max_gust")), ctx.maxGust, num(ctx.maxGust?.state) == null ? "—" : v.fmt("max_gust", ctx.maxGust, 1, "mph"), "mdi:weather-windy-variant", "teal")}
     </div>
   </div>`;
@@ -3228,10 +3314,106 @@ const ART = {
 function weatherIcon(sky) {
   return `<svg class="hero-art" data-morph-key="art-${sky}" viewBox="0 0 64 64" aria-hidden="true" focusable="false">${ART[sky]}</svg>`;
 }
+function stationStatus(hass, entities) {
+  if (!hass) return { state: "live", since: null };
+  let found = false;
+  const sensors = [];
+  for (const [key, id] of Object.entries(entities || {})) {
+    const st = id ? hass.states[id] : void 0;
+    if (!st) continue;
+    found = true;
+    if (!NON_SENSOR_KEYS.has(key)) sensors.push(st);
+  }
+  if (!found) {
+    const core = hass.config?.state;
+    return { state: core && core !== "RUNNING" ? "starting" : "setup", since: null };
+  }
+  if (!sensors.length || sensors.some((st) => available(st))) return { state: "live", since: null };
+  const times = sensors.map((st) => new Date(st.last_changed || st.last_updated || "").getTime()).filter((n) => Number.isFinite(n));
+  return { state: "offline", since: times.length ? Math.max(...times) : null };
+}
+const SUFFIX_KEYS = new Map(
+  Object.entries(PREFIX_MAP).filter(([, template]) => template.startsWith("sensor.{p}_")).map(([key, template]) => [template.slice("sensor.{p}_".length), key])
+);
+const SENSOR_RE = new RegExp(`^sensor\\.(.+?)_(${[...SUFFIX_KEYS.keys()].join("|")})$`);
+const STATION_KEY = /^(wind_|rain_|max_gust|last_rain|uv$|irradiance|pressure)/;
+function suggestPrefixes(hass, limit = 3) {
+  const groups = /* @__PURE__ */ new Map();
+  for (const id of Object.keys(hass?.states || {})) {
+    const m = SENSOR_RE.exec(id);
+    if (!m) continue;
+    const g = groups.get(m[1]) || { count: 0, station: false };
+    g.count += 1;
+    g.station || (g.station = STATION_KEY.test(SUFFIX_KEYS.get(m[2]) || ""));
+    groups.set(m[1], g);
+  }
+  return [...groups].filter(([, g]) => g.station && g.count >= 3).map(([prefix, g]) => ({ prefix, count: g.count })).sort((a, b) => b.count - a.count || a.prefix.localeCompare(b.prefix)).slice(0, limit);
+}
+function rich(text, values) {
+  return esc(text).replace(/\{(\w+)\}/g, (match, name) => {
+    const v = values[name];
+    return v ? `<${v.tag}>${esc(v.text)}</${v.tag}>` : match;
+  });
+}
+const code = (text) => ({ tag: "code", text });
+const bold = (text) => ({ tag: "b", text });
+function sinceText(v, since) {
+  if (since == null) return "";
+  const opts = { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" };
+  return v.t("offline.since", { when: new Date(since).toLocaleString(v.locale, opts) });
+}
+function setupReason(v) {
+  const prefix = (v.config.prefix || "").trim().replace(/^sensor\./, "").replace(/_+$/, "");
+  if (prefix) return rich(v.t("setup.none_prefix"), { prefix: code(`sensor.${prefix}_`) });
+  const picked = Object.values(v.config.entities || {}).some(Boolean);
+  return esc(v.t(picked ? "setup.none_picked" : "setup.none"));
+}
+function panel(icon, cls, title, body) {
+  return `<div class="notice ${cls}" data-morph-key="notice-${cls}">
+    <div class="notice-head">
+      <span class="notice-icon"><ha-icon icon="${icon}" aria-hidden="true"></ha-icon></span>
+      <div role="status"><div class="notice-title">${esc(title)}</div>${body}</div>
+    </div>`;
+}
+function renderSetup(v) {
+  const { t } = v;
+  const found = suggestPrefixes(v.hass);
+  const field = bold(t("editor.prefix"));
+  const prefixStep = found.length ? rich(t("setup.step_found"), { field, prefix: code(found[0].prefix) }) : rich(t("setup.step_prefix"), { field, entity: code("sensor.ws_temperature"), example: code("ws") });
+  const foundHtml = found.length ? `<div class="notice-sub">${esc(t("setup.found"))}</div>
+      <ul class="notice-found">${found.map((f) => `<li><code>${esc(f.prefix)}</code><span>${esc(t("setup.matches", { n: f.count }))}</span></li>`).join("")}</ul>` : "";
+  return `${panel("mdi:weather-partly-cloudy", "setup", t("setup.title"), `<p>${setupReason(v)}</p>`)}
+    ${foundHtml}
+    <ol class="notice-steps">
+      <li><span>${esc(t("setup.step_edit"))}</span></li>
+      <li><span>${prefixStep}</span></li>
+      <li><span>${rich(t("setup.step_pick"), { tab: bold(t("editor.tab_entities")) })}</span></li>
+    </ol>
+  </div>`;
+}
+function renderStatusPanel(v, status) {
+  const { t } = v;
+  if (status.state === "setup") return renderSetup(v);
+  if (status.state === "starting") {
+    return `${panel("mdi:home-assistant", "starting", t("starting.title"), `<p>${esc(t("starting.body"))}</p>`)}</div>`;
+  }
+  return `${panel("mdi:cloud-off-outline", "offline", t("offline.title"), `<p>${esc(t("offline.body"))}</p>`)}</div>`;
+}
+function renderStatusChip(v, status) {
+  const { t } = v;
+  const [icon, text] = status.state === "setup" ? ["mdi:cog-outline", rich(t("hint.setup"), {
+    prefix: code("prefix"),
+    example: code(suggestPrefixes(v.hass, 1)[0]?.prefix || "ws")
+  })] : status.state === "starting" ? ["mdi:home-assistant", esc(t("starting.title"))] : ["mdi:cloud-off-outline", esc(sinceText(v, status.since) || t("offline.title"))];
+  return `<div class="chips-notice" role="status"><ha-icon icon="${icon}" aria-hidden="true"></ha-icon><span>${text}</span></div>`;
+}
 const degrees = (n) => n == null ? "—" : `${Math.round(n)}°`;
 function statusChip(v, s) {
-  if (!s.updated) return "";
   const { t } = v;
+  if (s.showUpdated && !s.updated && s.station.state === "offline") {
+    return `<div class="status-chip off"><span class="status-dot" aria-hidden="true"></span>${esc(t("health.offline"))}</div>`;
+  }
+  if (!s.updated) return "";
   return `<div class="status-chip ${s.stale ? "warn" : ""}" role="status" title="${esc(s.stale ? t("status.stale_title") : t("status.updated_title"))}">
     <span class="status-dot" aria-hidden="true"></span>
     ${esc(s.stale ? t("status.stale", { when: s.updated }) : s.updated)}
@@ -3327,6 +3509,16 @@ function glance(v, ctx) {
 }
 function renderHero(v, ctx, status) {
   const { t } = v;
+  const header = `<div class="header">
+      <h2 class="title">${esc(status.name)}</h2>
+      ${statusChip(v, status)}
+    </div>`;
+  if (status.station.state !== "live") {
+    const since = status.station.state === "offline" ? sinceText(v, status.station.since) : "";
+    return `${header}
+      ${since ? `<div class="subtitle">${esc(since)}</div>` : ""}
+      ${renderStatusPanel(v, status.station)}`;
+  }
   const [whole, tenth] = ctx.t.value == null ? ["—", ""] : (Math.round(ctx.t.value * 10) / 10 || 0).toFixed(1).split(".");
   const separator = fmtNum(0.5, 1).charAt(1);
   const unit = ctx.tempUnit || "°";
@@ -3335,10 +3527,7 @@ function renderHero(v, ctx, status) {
   const custom = v.config.labels?.temperature;
   const spark = v.config.show_history_sparklines === false ? "" : historyAreaSpark(v.history.temperature || []);
   return `<div class="hero">
-    <div class="header">
-      <h2 class="title">${esc(status.name)}</h2>
-      ${statusChip(v, status)}
-    </div>
+    ${header}
     <button class="hero-now" data-key="temperature" data-entity="${esc(ctx.temp?.entity_id || "")}" aria-label="${esc(`${v.label("temperature", t("tile.temperature"))}: ${said}, ${words}`)}">
       <span class="hero-text" aria-hidden="true">
         ${custom ? `<span class="hero-label">${esc(custom)}</span>` : ""}
@@ -3408,11 +3597,16 @@ const CARD_STYLES = `
     --mws-pad: 14px;
     --mws-primary: var(--primary-color, #03a9f4);
     --mws-accent: var(--accent-color, var(--primary-color, #03a9f4));
+    /* Rain keeps its own colors so seasonal skins cannot recolor it. */
+    --mws-rain: var(--blue-color, #2196f3);
+    --mws-rain-light: var(--cyan-color, #00bcd4);
     --mws-surface: color-mix(in srgb, var(--primary-text-color) 5%, transparent);
     --mws-surface-strong: color-mix(in srgb, var(--primary-text-color) 8%, transparent);
     --mws-border: color-mix(in srgb, var(--primary-text-color) 10%, transparent);
     --mws-chip-bg: color-mix(in srgb, var(--mws-primary) 10%, var(--ha-card-background, var(--card-background-color)));
   }
+  /* Browsers give buttons their own system font; use the theme's instead. */
+  button { font-family: inherit; }
   ha-card {
     display: block;
     padding: var(--mws-pad) var(--mws-pad) 10px;
@@ -3494,6 +3688,7 @@ const CARD_STYLES = `
     line-height: 1.25;
     color: var(--primary-text-color);
   }
+  .subtitle { margin-top: 3px; font-size: 12.5px; line-height: 1.35; color: var(--secondary-text-color); }
   .status-chip {
     flex-shrink: 0;
     display: inline-flex;
@@ -3520,6 +3715,7 @@ const CARD_STYLES = `
     border-radius: 50%;
     background: var(--success-color, #4caf50);
   }
+  .status-chip.off .status-dot { background: var(--disabled-text-color, #9e9e9e); }
   .status-chip.warn .status-dot { background: var(--warning-color, #ff9800); }
 
   /* --- Hero: current conditions ------------------------------------------ */
@@ -3643,6 +3839,78 @@ const CARD_STYLES = `
     .hero-caption { font-size: 16px; }
     .hero-art { width: 76px; height: 76px; }
   }
+
+  /* --- Setup help and offline notice ------------------------------------ */
+  .notice {
+    padding: 14px;
+    margin: 12px 0 6px;
+    border-radius: var(--mws-radius);
+    border: 1px solid var(--mws-border);
+    background: var(--mws-surface);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .notice.setup {
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--mws-primary) 14%, transparent),
+      var(--mws-surface) 60%
+    );
+  }
+  .notice-head { display: flex; align-items: flex-start; gap: 12px; }
+  .notice-icon {
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--mws-surface-strong);
+    color: var(--secondary-text-color);
+  }
+  .notice.setup .notice-icon {
+    background: color-mix(in srgb, var(--mws-primary) 18%, transparent);
+    color: var(--mws-primary);
+  }
+  .notice-title { font-size: 15px; font-weight: 650; line-height: 1.3; }
+  .notice p { margin: 3px 0 0; color: var(--secondary-text-color); }
+  .notice code, .chips-notice code {
+    font-family: var(--code-font-family, ui-monospace, monospace);
+    font-size: 0.93em;
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: var(--mws-surface-strong);
+    color: var(--primary-text-color);
+    overflow-wrap: anywhere;
+  }
+  .notice-sub { margin: 14px 0 6px; font-size: 12px; font-weight: 650; color: var(--secondary-text-color); }
+  .notice-found { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+  .notice-found li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 10px;
+    border-radius: var(--mws-radius-sm);
+    border: 1px solid color-mix(in srgb, var(--mws-primary) 30%, transparent);
+  }
+  .notice-found li span { color: var(--secondary-text-color); font-size: 12px; }
+  .notice-steps { margin: 14px 0 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 8px; }
+  .notice-steps li { display: flex; gap: 10px; counter-increment: step; }
+  .notice-steps li::before {
+    content: counter(step);
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 20px;
+    text-align: center;
+    background: var(--mws-surface-strong);
+  }
+  .chips-notice { display: flex; align-items: center; gap: 8px; font-size: 12.5px; line-height: 1.4; color: var(--secondary-text-color); }
+  .chips-notice ha-icon { --mdc-icon-size: 18px; flex-shrink: 0; }
 
   ha-card.compact .hero .hero-now { padding-top: 6px; }
   ha-card.compact .hero-temp { font-size: 64px; }
@@ -3804,7 +4072,7 @@ const CARD_STYLES = `
     opacity: 0.28;
   }
   .bar.on {
-    background: linear-gradient(180deg, var(--cyan-color, #00bcd4), color-mix(in srgb, var(--cyan-color, #00bcd4) 60%, var(--mws-primary)));
+    background: linear-gradient(180deg, var(--mws-rain-light), color-mix(in srgb, var(--mws-rain-light) 60%, var(--mws-rain)));
     opacity: 1;
   }
   .bar-lab {
@@ -3840,7 +4108,7 @@ const CARD_STYLES = `
   .rain-goal-fill {
     height: 100%;
     border-radius: 999px;
-    background: linear-gradient(90deg, var(--cyan-color, #00bcd4), var(--mws-primary));
+    background: linear-gradient(90deg, var(--mws-rain-light), var(--mws-rain));
     transition: width 200ms ease;
   }
   .rain-goal-meta {
@@ -4042,7 +4310,7 @@ const CARD_STYLES = `
     border-radius: var(--mws-radius-sm);
     background: var(--mws-surface);
     border: 1px solid var(--mws-border);
-    color: var(--mws-primary);
+    color: var(--mws-rain);
   }
   .precip-timeline-top {
     display: flex;
@@ -4058,7 +4326,7 @@ const CARD_STYLES = `
     color: var(--secondary-text-color);
     font-weight: 500;
   }
-  .precip-timeline-svg { display: block; color: var(--mws-primary); }
+  .precip-timeline-svg { display: block; color: var(--mws-rain); }
 
   .records-grid {
     display: grid;
@@ -4150,20 +4418,21 @@ const CARD_STYLES = `
     color: var(--secondary-text-color);
   }
 
-  /* Seasonal skins — soft HA-token accents by season / condition */
-  ha-card.skin-spring {
+  /* Seasonal skins — soft HA-token accents by season / condition.
+     The graph dialog sits beside ha-card, so it carries the skin class too. */
+  ha-card.skin-spring, .graph-dialog.skin-spring {
     --mws-primary: var(--green-color, #66bb6a);
     --mws-accent: var(--teal-color, #26a69a);
   }
-  ha-card.skin-summer {
+  ha-card.skin-summer, .graph-dialog.skin-summer {
     --mws-primary: var(--amber-color, #ffca28);
     --mws-accent: var(--orange-color, #ff9800);
   }
-  ha-card.skin-autumn {
+  ha-card.skin-autumn, .graph-dialog.skin-autumn {
     --mws-primary: var(--orange-color, #ff9800);
     --mws-accent: var(--amber-color, #ffc107);
   }
-  ha-card.skin-winter {
+  ha-card.skin-winter, .graph-dialog.skin-winter {
     --mws-primary: var(--blue-color, #42a5f5);
     --mws-accent: var(--cyan-color, #26c6da);
   }
@@ -4216,6 +4485,13 @@ const CARD_STYLES = `
   .health-summary ha-icon { --mdc-icon-size: 18px; }
   .health-summary.ok ha-icon { color: var(--success-color, #4caf50); }
   .health-summary.warn ha-icon { color: var(--warning-color, #ff9800); }
+  .health-summary.off ha-icon { color: var(--secondary-text-color); }
+  .health-more > summary {
+    padding: 8px 10px 2px;
+    font-size: 12.5px;
+    color: var(--secondary-text-color);
+    cursor: pointer;
+  }
   .health-sub {
     font-size: 11px;
     font-weight: 700;
@@ -4289,6 +4565,7 @@ const CARD_STYLES = `
   .graph-body { min-height: 170px; }
   .graph-empty { display: grid; place-items: center; min-height: 160px; color: var(--secondary-text-color); font-size: 13px; }
   .graph-chart { color: var(--mws-primary); border-radius: var(--mws-radius-sm); touch-action: pan-y; }
+  .graph-chart[data-key^="rain_"] { color: var(--mws-rain); }
   .graph-svg { display: block; overflow: visible; }
   .graph-line { fill: none; stroke: currentColor; stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
   .graph-band { fill: currentColor; opacity: 0.16; }
@@ -4363,9 +4640,10 @@ const _MushroomWeatherStationCard = class _MushroomWeatherStationCard extends HT
     this.t = makeTranslator("en");
     this.locale = "en";
   }
-  static getStubConfig() {
+  /** Home Assistant passes `hass`, so a new card can start on the station it finds. */
+  static getStubConfig(hass) {
     return {
-      prefix: "ws",
+      prefix: suggestPrefixes(hass, 1)[0]?.prefix || "ws",
       layout: "full",
       name: "Weather Station",
       unit_system: "native",
@@ -4887,7 +5165,7 @@ const _MushroomWeatherStationCard = class _MushroomWeatherStationCard extends HT
     } else {
       const summary = t("graph.summary", { min: val(stats.min), max: val(stats.max), avg: val(stats.avg) });
       body = `
-        <div class="graph-chart" tabindex="0" role="img" aria-label="${esc(summary)}" aria-describedby="graph-readout">
+        <div class="graph-chart" data-key="${esc(g.key)}" tabindex="0" role="img" aria-label="${esc(summary)}" aria-describedby="graph-readout">
           ${graphSvg(g.series, g.window)}
         </div>
         <div class="graph-axis" aria-hidden="true">
@@ -5294,8 +5572,12 @@ const _MushroomWeatherStationCard = class _MushroomWeatherStationCard extends HT
     }
     parts.push(
       `cfg:${this._configStamp}|lang:${this._hass?.locale?.language}|chips:${this._chipsExpanded}|hist:${this._historyFetchedAt}|rec:${this._recordsFetchedAt}`,
+      `core:${this._hass?.config?.state || ""}`,
       `fc:${this.forecastDays.length}:${this.forecastHours.length}:${this._forecastError || ""}`
     );
+    if (stationStatus(this._hass, c.entities).state === "setup") {
+      parts.push(`found:${suggestPrefixes(this._hass).map((f) => `${f.prefix}=${f.count}`).join(",")}`);
+    }
     return parts.join("|");
   }
   _ensureShell() {
@@ -5338,7 +5620,6 @@ const _MushroomWeatherStationCard = class _MushroomWeatherStationCard extends HT
     this.t = makeTranslator(language);
     this._numberLocale = numberLocaleFor(hass, language);
     setNumberLocale(this._numberLocale);
-    const { t } = this;
     const layout = this._config.layout || "full";
     const compact = layout === "compact";
     const name = this._config.name || "Weather Station";
@@ -5438,7 +5719,11 @@ const _MushroomWeatherStationCard = class _MushroomWeatherStationCard extends HT
       sun?.attributes?.next_setting || sun?.attributes?.setting,
       language
     );
-    const ageMs = entityAgeMs(temp) ?? entityAgeMs(pressure) ?? entityAgeMs(wind);
+    const status = stationStatus(hass, this._config.entities);
+    const offline = status.state === "offline";
+    const live = status.state === "live";
+    const reportAge = (st) => available(st) ? entityAgeMs(st) : null;
+    const ageMs = reportAge(temp) ?? reportAge(pressure) ?? reportAge(wind);
     const staleLimit = Number(this._config.stale_minutes);
     const staleMinutes = Number.isFinite(staleLimit) ? staleLimit : 30;
     const isStale = ageMs != null && staleMinutes > 0 && ageMs > staleMinutes * 6e4;
@@ -5456,6 +5741,7 @@ const _MushroomWeatherStationCard = class _MushroomWeatherStationCard extends HT
       illuminance: num(lux?.state)
     });
     const ctx = {
+      offline,
       compact,
       sky,
       showConditions: this._sectionVisible("hide_conditions", [temp, feels, humidity, dew, high, low]),
@@ -5467,7 +5753,7 @@ const _MushroomWeatherStationCard = class _MushroomWeatherStationCard extends HT
       showLightning: this._sectionVisible("hide_lightning", [lightningCount, lightningDistance, lightningTime]),
       showAir: this._sectionVisible("hide_air", [pm25, aqi, voc, noise]),
       showHealth: !this._config.hide_health,
-      showBattery: !this._config.hide_battery && !!battery,
+      showBattery: !this._config.hide_battery && available(battery),
       temp,
       feels,
       feelsDerived,
@@ -5487,9 +5773,10 @@ const _MushroomWeatherStationCard = class _MushroomWeatherStationCard extends HT
       month,
       year,
       lastRain,
-      uv,
-      irr,
-      lux,
+      // In an outage sunrise, sunset and moon still hold; the light sensors would be dashes.
+      uv: offline ? null : uv,
+      irr: offline ? null : irr,
+      lux: offline ? null : lux,
       pressure,
       pressureAbs,
       indoorT,
@@ -5534,28 +5821,30 @@ const _MushroomWeatherStationCard = class _MushroomWeatherStationCard extends HT
       tempUnit: this.unitStr("temperature", temp, tc.unit || "°")
     };
     const showBody = layout !== "chips";
-    const missing = !temp && !this._config.entities?.temperature;
     const showUpdated = this._config.show_updated !== false;
     const order = normalizeSectionOrder(this._config.section_order);
-    const sectionsHtml = showBody ? order.filter((sid) => this.wantSection(sid) || sid === "forecast").map((sid) => SECTION_RENDERERS[sid](this, ctx)).join("") : "";
+    const visible = live || offline ? order : order.filter((sid) => sid === "forecast" && !!this._config?.weather_entity);
+    const sectionsHtml = showBody ? visible.filter((sid) => this.wantSection(sid) || sid === "forecast").map((sid) => SECTION_RENDERERS[sid](this, ctx)).join("") : "";
     const skinOn = this._config.seasonal_skins !== false;
     const season = currentSeason(/* @__PURE__ */ new Date(), this._config.hemisphere === "south" ? "south" : "north");
-    const skinClass = skinOn ? `${seasonalSkinClasses(season, sky.condition)} sky-${sky.sky}` : "";
+    const skinClass = skinOn ? `${seasonalSkinClasses(season, sky.condition)}${live ? ` sky-${sky.sky}` : ""}` : "";
     const layoutClass = compact ? "compact" : layout === "chips" ? "chips-layout" : layout;
-    const setupHint = esc(t("hint.setup")).replace("{prefix}", "<code>prefix</code>").replace("{example}", "<code>ws</code>");
     const inner = `
-      ${layout === "chips" ? renderChips(this, ctx, this._chipsExpanded) : ""}
+      ${layout === "chips" ? live ? renderChips(this, ctx, this._chipsExpanded) : renderStatusChip(this, status) : ""}
       ${showBody ? `
         ${renderAlerts(this)}
-        ${renderHero(this, ctx, { name, updated: showUpdated ? updatedLabel : null, stale: isStale })}
-        ${compact && !this.wantSection("health") ? renderCompactNotice(this, ctx) : ""}
+        ${renderHero(this, ctx, { name, updated: showUpdated ? updatedLabel : null, stale: isStale, station: status, showUpdated })}
+        ${compact && live && !this.wantSection("health") ? renderCompactNotice(this, ctx) : ""}
       ` : ""}
       ${sectionsHtml}
-      ${missing && hass ? `<div class="hint">${setupHint}</div>` : ""}
     `;
     const card = this._card;
     const cls = `${layoutClass}${isStale ? " stale" : ""}${skinClass ? ` ${skinClass}` : ""}`;
     if (card.className !== cls) card.className = cls;
+    if (this._dialog) {
+      const dialogCls = `graph-dialog${skinOn ? ` skin-${season}` : ""}`;
+      if (this._dialog.className !== dialogCls) this._dialog.className = dialogCls;
+    }
     card.setAttribute("lang", language);
     morph(card, inner);
     if (this._graph) this._renderGraph();

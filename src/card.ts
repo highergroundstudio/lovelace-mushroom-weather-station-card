@@ -58,7 +58,8 @@ import {
 import { batteryEntityIds, batteryList } from "./health";
 import { hasKey, makeTranslator, type Translate } from "./i18n";
 import { morph } from "./morph";
-import { SECTION_RENDERERS, renderAlerts, renderChips, renderCompactNotice, renderHero } from "./sections";
+import { SECTION_RENDERERS, renderAlerts, renderChips, renderCompactNotice, renderHero, renderStatusChip } from "./sections";
+import { stationStatus, suggestPrefixes } from "./status";
 import { CARD_STYLES } from "./styles";
 import type {
   ActionConfig,
@@ -165,9 +166,10 @@ class MushroomWeatherStationCard extends HTMLElement implements View {
   t: Translate = makeTranslator("en");
   locale = "en";
 
-  static getStubConfig(): CardConfig {
+  /** Home Assistant passes `hass`, so a new card can start on the station it finds. */
+  static getStubConfig(hass?: HomeAssistant): CardConfig {
     return {
-      prefix: "ws",
+      prefix: suggestPrefixes(hass, 1)[0]?.prefix || "ws",
       layout: "full",
       name: "Weather Station",
       unit_system: "native",
@@ -754,7 +756,7 @@ class MushroomWeatherStationCard extends HTMLElement implements View {
     } else {
       const summary = t("graph.summary", { min: val(stats.min), max: val(stats.max), avg: val(stats.avg) });
       body = `
-        <div class="graph-chart" tabindex="0" role="img" aria-label="${esc(summary)}" aria-describedby="graph-readout">
+        <div class="graph-chart" data-key="${esc(g.key)}" tabindex="0" role="img" aria-label="${esc(summary)}" aria-describedby="graph-readout">
           ${graphSvg(g.series, g.window)}
         </div>
         <div class="graph-axis" aria-hidden="true">
@@ -1223,8 +1225,13 @@ class MushroomWeatherStationCard extends HTMLElement implements View {
     }
     parts.push(
       `cfg:${this._configStamp}|lang:${this._hass?.locale?.language}|chips:${this._chipsExpanded}|hist:${this._historyFetchedAt}|rec:${this._recordsFetchedAt}`,
+      `core:${this._hass?.config?.state || ""}`,
       `fc:${this.forecastDays.length}:${this.forecastHours.length}:${this._forecastError || ""}`,
     );
+    // The setup help lists stations found in Home Assistant, so watch for new ones.
+    if (stationStatus(this._hass, c.entities).state === "setup") {
+      parts.push(`found:${suggestPrefixes(this._hass).map((f) => `${f.prefix}=${f.count}`).join(",")}`);
+    }
     return parts.join("|");
   }
 
@@ -1272,7 +1279,6 @@ class MushroomWeatherStationCard extends HTMLElement implements View {
     this.t = makeTranslator(language);
     this._numberLocale = numberLocaleFor(hass, language);
     setNumberLocale(this._numberLocale);
-    const { t } = this;
 
     const layout = this._config.layout || "full";
     const compact = layout === "compact";
@@ -1378,7 +1384,12 @@ class MushroomWeatherStationCard extends HTMLElement implements View {
       language,
     );
 
-    const ageMs = entityAgeMs(temp) ?? entityAgeMs(pressure) ?? entityAgeMs(wind);
+    const status = stationStatus(hass, this._config.entities);
+    const offline = status.state === "offline";
+    const live = status.state === "live";
+    // An unavailable sensor's timestamp is when it dropped out, not its last reading.
+    const reportAge = (st: HassEntity | null) => (available(st) ? entityAgeMs(st) : null);
+    const ageMs = reportAge(temp) ?? reportAge(pressure) ?? reportAge(wind);
     const staleLimit = Number(this._config.stale_minutes);
     const staleMinutes = Number.isFinite(staleLimit) ? staleLimit : 30;
     const isStale = ageMs != null && staleMinutes > 0 && ageMs > staleMinutes * 60000;
@@ -1398,6 +1409,7 @@ class MushroomWeatherStationCard extends HTMLElement implements View {
     });
 
     const ctx: RenderCtx = {
+      offline,
       compact,
       sky,
       showConditions: this._sectionVisible("hide_conditions", [temp, feels, humidity, dew, high, low]),
@@ -1409,11 +1421,14 @@ class MushroomWeatherStationCard extends HTMLElement implements View {
       showLightning: this._sectionVisible("hide_lightning", [lightningCount, lightningDistance, lightningTime]),
       showAir: this._sectionVisible("hide_air", [pm25, aqi, voc, noise]),
       showHealth: !this._config.hide_health,
-      showBattery: !this._config.hide_battery && !!battery,
+      showBattery: !this._config.hide_battery && available(battery),
       temp, feels, feelsDerived, humidity, dew, dewDerived, high, low,
       wind, gust, maxGust, wdir,
       rate, today, event, week, month, year, lastRain,
-      uv, irr, lux,
+      // In an outage sunrise, sunset and moon still hold; the light sensors would be dashes.
+      uv: offline ? null : uv,
+      irr: offline ? null : irr,
+      lux: offline ? null : lux,
       pressure, pressureAbs, indoorT, indoorH, co2, pm25, aqi, voc, noise,
       lightningCount, lightningDistance, lightningTime, signal,
       battery, batt: batteryInfo(battery, this._config.battery_warning_threshold), sun, moon,
@@ -1426,13 +1441,14 @@ class MushroomWeatherStationCard extends HTMLElement implements View {
     };
 
     const showBody = layout !== "chips";
-    const missing = !temp && !this._config.entities?.temperature;
     const showUpdated = this._config.show_updated !== false;
 
     const order = normalizeSectionOrder(this._config.section_order);
+    // Without sensors only the forecast has anything to say.
+    const visible = live || offline ? order : order.filter((sid) => sid === "forecast" && !!this._config?.weather_entity);
     // Compact stops after the hero, plus a forecast strip when it is turned on.
     const sectionsHtml = showBody
-      ? order
+      ? visible
         .filter((sid) => this.wantSection(sid) || sid === "forecast")
         .map((sid) => SECTION_RENDERERS[sid](this, ctx))
         .join("")
@@ -1440,27 +1456,27 @@ class MushroomWeatherStationCard extends HTMLElement implements View {
 
     const skinOn = this._config.seasonal_skins !== false;
     const season = currentSeason(new Date(), this._config.hemisphere === "south" ? "south" : "north");
-    const skinClass = skinOn ? `${seasonalSkinClasses(season, sky.condition)} sky-${sky.sky}` : "";
+    const skinClass = skinOn ? `${seasonalSkinClasses(season, sky.condition)}${live ? ` sky-${sky.sky}` : ""}` : "";
     const layoutClass = compact ? "compact" : layout === "chips" ? "chips-layout" : layout;
 
-    const setupHint = esc(t("hint.setup"))
-      .replace("{prefix}", "<code>prefix</code>")
-      .replace("{example}", "<code>ws</code>");
 
     const inner = `
-      ${layout === "chips" ? renderChips(this, ctx, this._chipsExpanded) : ""}
+      ${layout === "chips" ? (live ? renderChips(this, ctx, this._chipsExpanded) : renderStatusChip(this, status)) : ""}
       ${showBody ? `
         ${renderAlerts(this)}
-        ${renderHero(this, ctx, { name, updated: showUpdated ? updatedLabel : null, stale: isStale })}
-        ${compact && !this.wantSection("health") ? renderCompactNotice(this, ctx) : ""}
+        ${renderHero(this, ctx, { name, updated: showUpdated ? updatedLabel : null, stale: isStale, station: status, showUpdated })}
+        ${compact && live && !this.wantSection("health") ? renderCompactNotice(this, ctx) : ""}
       ` : ""}
       ${sectionsHtml}
-      ${missing && hass ? `<div class="hint">${setupHint}</div>` : ""}
     `;
 
     const card = this._card!;
     const cls = `${layoutClass}${isStale ? " stale" : ""}${skinClass ? ` ${skinClass}` : ""}`;
     if (card.className !== cls) card.className = cls;
+    if (this._dialog) {
+      const dialogCls = `graph-dialog${skinOn ? ` skin-${season}` : ""}`;
+      if (this._dialog.className !== dialogCls) this._dialog.className = dialogCls;
+    }
     card.setAttribute("lang", language);
     morph(card, inner);
     if (this._graph) this._renderGraph();

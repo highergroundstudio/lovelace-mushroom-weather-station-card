@@ -1,22 +1,29 @@
 import { batteryList, healthReport } from "../health";
 import { esc, fmtNum, historyAreaSpark, iconColorVar } from "../helpers";
 import { hasKey } from "../i18n";
+import type { StationStatus } from "../status";
 import type { HassEntity } from "../types";
 import type { RenderCtx, View } from "../view";
 import { weatherIcon } from "../weather-icon";
+import { renderStatusPanel, sinceText } from "./status";
 
 export interface HeroStatus {
   name: string;
   /** Relative time of the last reading; null hides the chip. */
   updated: string | null;
   stale: boolean;
+  station: StationStatus;
+  showUpdated: boolean;
 }
 
 const degrees = (n: number | null) => (n == null ? "—" : `${Math.round(n)}°`);
 
 function statusChip(v: View, s: HeroStatus): string {
-  if (!s.updated) return "";
   const { t } = v;
+  if (s.showUpdated && !s.updated && s.station.state === "offline") {
+    return `<div class="status-chip off"><span class="status-dot" aria-hidden="true"></span>${esc(t("health.offline"))}</div>`;
+  }
+  if (!s.updated) return "";
   return `<div class="status-chip ${s.stale ? "warn" : ""}" role="status" title="${esc(s.stale ? t("status.stale_title") : t("status.updated_title"))}">
     <span class="status-dot" aria-hidden="true"></span>
     ${esc(s.stale ? t("status.stale", { when: s.updated }) : s.updated)}
@@ -104,6 +111,16 @@ function glance(v: View, ctx: RenderCtx): string {
 
 export function renderHero(v: View, ctx: RenderCtx, status: HeroStatus): string {
   const { t } = v;
+  const header = `<div class="header">
+      <h2 class="title">${esc(status.name)}</h2>
+      ${statusChip(v, status)}
+    </div>`;
+  if (status.station.state !== "live") {
+    const since = status.station.state === "offline" ? sinceText(v, status.station.since) : "";
+    return `${header}
+      ${since ? `<div class="subtitle">${esc(since)}</div>` : ""}
+      ${renderStatusPanel(v, status.station)}`;
+  }
   const [whole, tenth] = ctx.t.value == null ? ["—", ""] : (Math.round(ctx.t.value * 10) / 10 || 0).toFixed(1).split(".");
   const separator = fmtNum(0.5, 1).charAt(1);
   const unit = ctx.tempUnit || "°";
@@ -112,10 +129,7 @@ export function renderHero(v: View, ctx: RenderCtx, status: HeroStatus): string 
   const custom = v.config.labels?.temperature;
   const spark = v.config.show_history_sparklines === false ? "" : historyAreaSpark(v.history.temperature || []);
   return `<div class="hero">
-    <div class="header">
-      <h2 class="title">${esc(status.name)}</h2>
-      ${statusChip(v, status)}
-    </div>
+    ${header}
     <button class="hero-now" data-key="temperature" data-entity="${esc(ctx.temp?.entity_id || "")}" aria-label="${esc(`${v.label("temperature", t("tile.temperature"))}: ${said}, ${words}`)}">
       <span class="hero-text" aria-hidden="true">
         ${custom ? `<span class="hero-label">${esc(custom)}</span>` : ""}

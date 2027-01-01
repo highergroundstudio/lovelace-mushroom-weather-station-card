@@ -25,6 +25,7 @@ export const renderRecords: SectionRenderer = (v, ctx) => {
   };
 
   if (!book || (!book.hottest && !book.coldest && !book.peakGust && !book.peakRainRate && !book.wettestDay)) {
+    if (ctx.offline) return "";
     return v.wrapSection("records", ctx.compact, `<div class="hint">${esc(t("records.empty", { period: period.toLowerCase() }))}</div>`);
   }
 

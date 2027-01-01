@@ -45,8 +45,14 @@ const base = `http://127.0.0.1:${server.address().port}/demo/`;
 await mkdir(out, { recursive: true });
 const browser = await chromium.launch();
 
+// Same moment every run, so refreshed images only differ where the card changed.
+// A mid-afternoon in autumn shows daylight readings and a seasonal skin.
+const SHOT_TIME = new Date("2026-10-14T15:10:00-06:00");
+const SHOT_ZONE = "America/Denver";
+
 async function page(query, viewport = { width: 1280, height: 900 }) {
-  const p = await browser.newPage({ viewport, deviceScaleFactor: 2 });
+  const p = await browser.newPage({ viewport, deviceScaleFactor: 2, timezoneId: SHOT_ZONE });
+  await p.clock.install({ time: SHOT_TIME });
   await p.goto(`${base}?${query}`);
   await p.waitForTimeout(1500);
   return p;
@@ -59,6 +65,13 @@ await card(p, "full").screenshot({ path: join(out, "layout-full.png") });
 await card(p, "compact").screenshot({ path: join(out, "layout-compact.png") });
 await card(p, "chips").screenshot({ path: join(out, "layout-chips.png") });
 await p.close();
+
+// No readings: a card that is not set up yet, and a station outage.
+for (const station of ["setup", "offline"]) {
+  p = await page(`lang=en&units=imperial&theme=dark&station=${station}`);
+  await card(p, "full").screenshot({ path: join(out, `state-${station}.png`) });
+  await p.close();
+}
 
 // Translations + metric + light theme.
 p = await page("lang=de&units=metric&theme=light");

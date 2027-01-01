@@ -81,6 +81,14 @@ graph_popup: true
 
 That is enough for most Ecowitt setups. Everything below is optional.
 
+### No readings yet?
+
+| New card | Station offline |
+| --- | --- |
+| <img src="images/state-setup.png" alt="Setup help listing a station found in Home Assistant and three steps to connect it" width="380"> | <img src="images/state-offline.png" alt="Offline notice with the time readings stopped; forecast and records stay visible" width="380"> |
+
+A new card starts on a station it recognizes in Home Assistant. If the prefix matches no sensors, the card lists the stations it found and how to connect one. When every sensor is unavailable, it shows one offline notice with the time readings stopped, and keeps the forecast and records visible.
+
 ## Options
 
 ```yaml
@@ -172,7 +180,7 @@ Home Assistant keeps raw history for `purge_keep_days` (10 days by default), so 
 
 ### Station health
 
-Lists mapped sensors that are `unavailable`, and every battery entity sharing your prefix — low ones first (unavailable batteries show "unknown"). Sensors that stay available but stop reporting are flagged as quiet after `stale_minutes` only when Home Assistant supplies `last_reported`; the dashboard's compressed state updates usually omit it, so the summary then says "online" rather than "reporting". Set `battery_entities` to choose them yourself, and the `signal_strength` entity slot to show gateway signal. The section hides itself when there is nothing to show.
+Lists mapped sensors that are `unavailable`, and every battery entity sharing your prefix — low ones first (unavailable batteries show "unknown"). Sensors that stay available but stop reporting are flagged as quiet after `stale_minutes` only when Home Assistant supplies `last_reported`; the dashboard's compressed state updates usually omit it, so the summary then says "online" rather than "reporting". Set `battery_entities` to choose them yourself, and the `signal_strength` entity slot to show gateway signal. More than four affected sensors start collapsed. The section hides itself when there is nothing to show.
 
 ### Calculated values
 

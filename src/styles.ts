@@ -7,11 +7,16 @@ export const CARD_STYLES = `
     --mws-pad: 14px;
     --mws-primary: var(--primary-color, #03a9f4);
     --mws-accent: var(--accent-color, var(--primary-color, #03a9f4));
+    /* Rain keeps its own colors so seasonal skins cannot recolor it. */
+    --mws-rain: var(--blue-color, #2196f3);
+    --mws-rain-light: var(--cyan-color, #00bcd4);
     --mws-surface: color-mix(in srgb, var(--primary-text-color) 5%, transparent);
     --mws-surface-strong: color-mix(in srgb, var(--primary-text-color) 8%, transparent);
     --mws-border: color-mix(in srgb, var(--primary-text-color) 10%, transparent);
     --mws-chip-bg: color-mix(in srgb, var(--mws-primary) 10%, var(--ha-card-background, var(--card-background-color)));
   }
+  /* Browsers give buttons their own system font; use the theme's instead. */
+  button { font-family: inherit; }
   ha-card {
     display: block;
     padding: var(--mws-pad) var(--mws-pad) 10px;
@@ -93,6 +98,7 @@ export const CARD_STYLES = `
     line-height: 1.25;
     color: var(--primary-text-color);
   }
+  .subtitle { margin-top: 3px; font-size: 12.5px; line-height: 1.35; color: var(--secondary-text-color); }
   .status-chip {
     flex-shrink: 0;
     display: inline-flex;
@@ -119,6 +125,7 @@ export const CARD_STYLES = `
     border-radius: 50%;
     background: var(--success-color, #4caf50);
   }
+  .status-chip.off .status-dot { background: var(--disabled-text-color, #9e9e9e); }
   .status-chip.warn .status-dot { background: var(--warning-color, #ff9800); }
 
   /* --- Hero: current conditions ------------------------------------------ */
@@ -242,6 +249,78 @@ export const CARD_STYLES = `
     .hero-caption { font-size: 16px; }
     .hero-art { width: 76px; height: 76px; }
   }
+
+  /* --- Setup help and offline notice ------------------------------------ */
+  .notice {
+    padding: 14px;
+    margin: 12px 0 6px;
+    border-radius: var(--mws-radius);
+    border: 1px solid var(--mws-border);
+    background: var(--mws-surface);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .notice.setup {
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--mws-primary) 14%, transparent),
+      var(--mws-surface) 60%
+    );
+  }
+  .notice-head { display: flex; align-items: flex-start; gap: 12px; }
+  .notice-icon {
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--mws-surface-strong);
+    color: var(--secondary-text-color);
+  }
+  .notice.setup .notice-icon {
+    background: color-mix(in srgb, var(--mws-primary) 18%, transparent);
+    color: var(--mws-primary);
+  }
+  .notice-title { font-size: 15px; font-weight: 650; line-height: 1.3; }
+  .notice p { margin: 3px 0 0; color: var(--secondary-text-color); }
+  .notice code, .chips-notice code {
+    font-family: var(--code-font-family, ui-monospace, monospace);
+    font-size: 0.93em;
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: var(--mws-surface-strong);
+    color: var(--primary-text-color);
+    overflow-wrap: anywhere;
+  }
+  .notice-sub { margin: 14px 0 6px; font-size: 12px; font-weight: 650; color: var(--secondary-text-color); }
+  .notice-found { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+  .notice-found li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 10px;
+    border-radius: var(--mws-radius-sm);
+    border: 1px solid color-mix(in srgb, var(--mws-primary) 30%, transparent);
+  }
+  .notice-found li span { color: var(--secondary-text-color); font-size: 12px; }
+  .notice-steps { margin: 14px 0 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 8px; }
+  .notice-steps li { display: flex; gap: 10px; counter-increment: step; }
+  .notice-steps li::before {
+    content: counter(step);
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 20px;
+    text-align: center;
+    background: var(--mws-surface-strong);
+  }
+  .chips-notice { display: flex; align-items: center; gap: 8px; font-size: 12.5px; line-height: 1.4; color: var(--secondary-text-color); }
+  .chips-notice ha-icon { --mdc-icon-size: 18px; flex-shrink: 0; }
 
   ha-card.compact .hero .hero-now { padding-top: 6px; }
   ha-card.compact .hero-temp { font-size: 64px; }
@@ -403,7 +482,7 @@ export const CARD_STYLES = `
     opacity: 0.28;
   }
   .bar.on {
-    background: linear-gradient(180deg, var(--cyan-color, #00bcd4), color-mix(in srgb, var(--cyan-color, #00bcd4) 60%, var(--mws-primary)));
+    background: linear-gradient(180deg, var(--mws-rain-light), color-mix(in srgb, var(--mws-rain-light) 60%, var(--mws-rain)));
     opacity: 1;
   }
   .bar-lab {
@@ -439,7 +518,7 @@ export const CARD_STYLES = `
   .rain-goal-fill {
     height: 100%;
     border-radius: 999px;
-    background: linear-gradient(90deg, var(--cyan-color, #00bcd4), var(--mws-primary));
+    background: linear-gradient(90deg, var(--mws-rain-light), var(--mws-rain));
     transition: width 200ms ease;
   }
   .rain-goal-meta {
@@ -641,7 +720,7 @@ export const CARD_STYLES = `
     border-radius: var(--mws-radius-sm);
     background: var(--mws-surface);
     border: 1px solid var(--mws-border);
-    color: var(--mws-primary);
+    color: var(--mws-rain);
   }
   .precip-timeline-top {
     display: flex;
@@ -657,7 +736,7 @@ export const CARD_STYLES = `
     color: var(--secondary-text-color);
     font-weight: 500;
   }
-  .precip-timeline-svg { display: block; color: var(--mws-primary); }
+  .precip-timeline-svg { display: block; color: var(--mws-rain); }
 
   .records-grid {
     display: grid;
@@ -749,20 +828,21 @@ export const CARD_STYLES = `
     color: var(--secondary-text-color);
   }
 
-  /* Seasonal skins — soft HA-token accents by season / condition */
-  ha-card.skin-spring {
+  /* Seasonal skins — soft HA-token accents by season / condition.
+     The graph dialog sits beside ha-card, so it carries the skin class too. */
+  ha-card.skin-spring, .graph-dialog.skin-spring {
     --mws-primary: var(--green-color, #66bb6a);
     --mws-accent: var(--teal-color, #26a69a);
   }
-  ha-card.skin-summer {
+  ha-card.skin-summer, .graph-dialog.skin-summer {
     --mws-primary: var(--amber-color, #ffca28);
     --mws-accent: var(--orange-color, #ff9800);
   }
-  ha-card.skin-autumn {
+  ha-card.skin-autumn, .graph-dialog.skin-autumn {
     --mws-primary: var(--orange-color, #ff9800);
     --mws-accent: var(--amber-color, #ffc107);
   }
-  ha-card.skin-winter {
+  ha-card.skin-winter, .graph-dialog.skin-winter {
     --mws-primary: var(--blue-color, #42a5f5);
     --mws-accent: var(--cyan-color, #26c6da);
   }
@@ -815,6 +895,13 @@ export const CARD_STYLES = `
   .health-summary ha-icon { --mdc-icon-size: 18px; }
   .health-summary.ok ha-icon { color: var(--success-color, #4caf50); }
   .health-summary.warn ha-icon { color: var(--warning-color, #ff9800); }
+  .health-summary.off ha-icon { color: var(--secondary-text-color); }
+  .health-more > summary {
+    padding: 8px 10px 2px;
+    font-size: 12.5px;
+    color: var(--secondary-text-color);
+    cursor: pointer;
+  }
   .health-sub {
     font-size: 11px;
     font-weight: 700;
@@ -888,6 +975,7 @@ export const CARD_STYLES = `
   .graph-body { min-height: 170px; }
   .graph-empty { display: grid; place-items: center; min-height: 160px; color: var(--secondary-text-color); font-size: 13px; }
   .graph-chart { color: var(--mws-primary); border-radius: var(--mws-radius-sm); touch-action: pan-y; }
+  .graph-chart[data-key^="rain_"] { color: var(--mws-rain); }
   .graph-svg { display: block; overflow: visible; }
   .graph-line { fill: none; stroke: currentColor; stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
   .graph-band { fill: currentColor; opacity: 0.16; }

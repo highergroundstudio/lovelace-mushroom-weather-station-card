@@ -45,6 +45,8 @@ function syncAttributes(from: Element, to: Element): void {
   const prev = from.attributes;
   for (let i = prev.length - 1; i >= 0; i--) {
     const attr = prev[i];
+    // The user opens and closes <details>; the template never sets it.
+    if (attr.localName === "open" && from.tagName === "DETAILS") continue;
     if (!to.hasAttributeNS(attr.namespaceURI, attr.localName)) {
       from.removeAttributeNS(attr.namespaceURI, attr.localName);
     }
