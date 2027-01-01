@@ -94,6 +94,7 @@ export const CARD_STYLES = `
   ha-card.compact .header { padding: 0 0 6px; }
   .header-main { min-width: 0; flex: 1; }
   .title {
+    overflow-wrap: anywhere;
     font-weight: 650;
     font-size: 15px;
     letter-spacing: 0.01em;
