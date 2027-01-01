@@ -1,6 +1,10 @@
 export const CARD_STYLES = `
   :host {
     display: block;
+    /* Layout follows the card's own width, not the browser's. */
+    container-type: inline-size;
+    /* Fills a fixed-height slot; resolves to auto when the height is free. */
+    height: 100%;
     --mws-radius: var(--ha-card-border-radius, 14px);
     --mws-radius-sm: calc(var(--mws-radius) - 4px);
     --mws-gap: 8px;
@@ -16,7 +20,10 @@ export const CARD_STYLES = `
     display: block;
     padding: var(--mws-pad) var(--mws-pad) 10px;
     background: var(--ha-card-background, var(--card-background-color));
-    overflow: hidden;
+    box-sizing: border-box;
+    height: 100%;
+    /* Scroll inside a fixed row count instead of covering the next card. */
+    overflow: hidden auto;
     border-radius: var(--mws-radius);
   }
   ha-card.compact {
@@ -220,7 +227,7 @@ export const CARD_STYLES = `
     background: var(--mws-surface);
     border: 1px solid var(--mws-border);
   }
-  .compass-svg, .wind-rose-svg { width: 88px; height: 88px; }
+  .compass-svg, .wind-rose-svg { width: 88px; height: 88px; max-width: 100%; }
   ha-card.compact .compass-svg,
   ha-card.compact .wind-rose-svg { width: 68px; height: 68px; }
   .compass-svg.muted { opacity: 0.45; }
@@ -316,6 +323,9 @@ export const CARD_STYLES = `
   .forecast.hourly { margin-bottom: 8px; }
   .fday, .fhour {
     flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
     min-width: 68px;
     text-align: center;
     background: var(--mws-surface);
@@ -358,6 +368,7 @@ export const CARD_STYLES = `
     padding: 11px 6px 9px;
     color: inherit;
     cursor: pointer;
+    min-width: 0;
     min-height: 86px;
     transition: background 140ms ease, border-color 140ms ease, transform 140ms ease;
   }
@@ -373,6 +384,7 @@ export const CARD_STYLES = `
   .tile[disabled] { opacity: 0.42; cursor: default; }
   .tile ha-icon { --mdc-icon-size: 20px; }
   ha-card.compact .tile ha-icon { --mdc-icon-size: 17px; }
+  .tile-value, .tile-label { max-width: 100%; overflow-wrap: break-word; }
   .tile-value {
     font-weight: 650;
     font-size: 13.5px;
@@ -389,6 +401,7 @@ export const CARD_STYLES = `
     line-height: 1.2;
   }
   .tile .hist-spark {
+    max-width: 100%;
     color: var(--mws-accent);
     margin-top: 2px;
   }
@@ -604,23 +617,34 @@ export const CARD_STYLES = `
     filter: drop-shadow(0 0 10px color-mix(in srgb, var(--mws-accent) 45%, transparent));
   }
 
-  @media (max-width: 520px) {
+  /* --- Card width ------------------------------------------------------- */
+  @container (min-width: 720px) {
+    .grid:not(.wind-grid) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  }
+  @container (max-width: 560px) {
+    /* Dials share the first row, the three wind tiles get the full second row. */
+    .wind-row { grid-template-columns: minmax(0, 1fr); gap: var(--mws-gap); }
+    .wind-row.with-rose { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .wind-grid { grid-column: 1 / -1; }
+  }
+  /* In narrow grids the last tile fills its row, so no holes are left. */
+  @container (min-width: 290.02px) and (max-width: 420px) {
+    .grid > .tile:last-child:nth-child(3n + 1) { grid-column: 1 / -1; }
+    .grid > .tile:last-child:nth-child(3n + 2) { grid-column: span 2; }
+  }
+  @container (max-width: 420px) {
+    .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    /* Five days fit a standard column without scrolling. */
+    .forecast { gap: 4px; }
+    .fday { box-sizing: border-box; min-width: 62px; padding-inline: 1px; }
+  }
+  @container (max-width: 290px) {
     .grid, .wind-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .wind-row, .wind-row.with-rose { grid-template-columns: 1fr; }
-    .header {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 8px;
-    }
-    .header-main {
-      flex: none;
-      width: 100%;
-      min-width: 0;
-    }
-    .status-chip {
-      width: fit-content;
-      max-width: 100%;
-    }
+    .grid > .tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .header { flex-direction: column; gap: 8px; }
+    .header-main { flex: none; width: 100%; }
+    .status-chip { max-width: 100%; }
+    .hero-spark { display: none; }
   }
 
   /* --- 0.9: headings, focus, motion ------------------------------------- */

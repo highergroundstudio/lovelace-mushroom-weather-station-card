@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Fits narrow columns** — the layout now follows the card's own width instead of the browser's: wind tiles get their own row, tile columns adapt (2, 3, 4 or 6), and small graphs stay inside their tiles
+- **Correct height in Sections dashboards** — the card asks for automatic rows instead of a fixed 9 / 5 / 1, so it no longer overlaps the cards below. With a manually set row count it scrolls inside that height
+- **Masonry balance** — the reported card size is the real height
+
 ## 0.9.0 — 2026-11-27
 
 Correctness, accessibility, and reach.
