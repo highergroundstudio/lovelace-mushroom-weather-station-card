@@ -31,7 +31,7 @@ Lovelace card for personal weather station sensors (Ecowitt, Ambient, Fine Offse
 
 ## Confirm version
 
-Card editor banner should show **v0.9.0** after HACS update + hard refresh.
+Card editor banner should show **v0.10.0** after HACS update + hard refresh.
 
 ## Example
 
