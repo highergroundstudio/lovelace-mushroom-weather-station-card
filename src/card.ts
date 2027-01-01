@@ -57,7 +57,8 @@ import {
 import { batteryEntityIds, batteryList } from "./health";
 import { hasKey, makeTranslator, type Translate } from "./i18n";
 import { morph } from "./morph";
-import { SECTION_RENDERERS, renderAlerts, renderChips } from "./sections";
+import { SECTION_RENDERERS, renderAlerts, renderChips, renderStatusChip, renderStatusPanel, sinceText } from "./sections";
+import { stationStatus, suggestPrefixes } from "./status";
 import { CARD_STYLES } from "./styles";
 import type {
   ActionConfig,
@@ -164,9 +165,10 @@ class MushroomWeatherStationCard extends HTMLElement implements View {
   t: Translate = makeTranslator("en");
   locale = "en";
 
-  static getStubConfig(): CardConfig {
+  /** Home Assistant passes `hass`, so a new card can start on the station it finds. */
+  static getStubConfig(hass?: HomeAssistant): CardConfig {
     return {
-      prefix: "ws",
+      prefix: suggestPrefixes(hass, 1)[0]?.prefix || "ws",
       layout: "full",
       name: "Weather Station",
       unit_system: "native",
@@ -1218,8 +1220,13 @@ class MushroomWeatherStationCard extends HTMLElement implements View {
     }
     parts.push(
       `cfg:${this._configStamp}|lang:${this._hass?.locale?.language}|chips:${this._chipsExpanded}|hist:${this._historyFetchedAt}|rec:${this._recordsFetchedAt}`,
+      `core:${this._hass?.config?.state || ""}`,
       `fc:${this.forecastDays.length}:${this.forecastHours.length}:${this._forecastError || ""}`,
     );
+    // The setup help lists stations found in Home Assistant, so watch for new ones.
+    if (stationStatus(this._hass, c.entities).state === "setup") {
+      parts.push(`found:${suggestPrefixes(this._hass).map((f) => `${f.prefix}=${f.count}`).join(",")}`);
+    }
     return parts.join("|");
   }
 
@@ -1373,7 +1380,12 @@ class MushroomWeatherStationCard extends HTMLElement implements View {
       language,
     );
 
-    const ageMs = entityAgeMs(temp) ?? entityAgeMs(pressure) ?? entityAgeMs(wind);
+    const status = stationStatus(hass, this._config.entities);
+    const offline = status.state === "offline";
+    const live = status.state === "live";
+    // An unavailable sensor's timestamp is when it dropped out, not its last reading.
+    const reportAge = (st: HassEntity | null) => (available(st) ? entityAgeMs(st) : null);
+    const ageMs = reportAge(temp) ?? reportAge(pressure) ?? reportAge(wind);
     const staleLimit = Number(this._config.stale_minutes);
     const staleMinutes = Number.isFinite(staleLimit) ? staleLimit : 30;
     const isStale = ageMs != null && staleMinutes > 0 && ageMs > staleMinutes * 60000;
@@ -1390,6 +1402,7 @@ class MushroomWeatherStationCard extends HTMLElement implements View {
           : "mdi:weather-night";
 
     const ctx: RenderCtx = {
+      offline,
       compact,
       showConditions: this._sectionVisible("hide_conditions", [temp, feels, humidity, dew, high, low]),
       showWind: this._sectionVisible("hide_wind", [wind, gust, maxGust, wdir]),
@@ -1400,11 +1413,14 @@ class MushroomWeatherStationCard extends HTMLElement implements View {
       showLightning: this._sectionVisible("hide_lightning", [lightningCount, lightningDistance, lightningTime]),
       showAir: this._sectionVisible("hide_air", [pm25, aqi, voc, noise]),
       showHealth: !this._config.hide_health,
-      showBattery: !this._config.hide_battery && !!battery,
+      showBattery: !this._config.hide_battery && available(battery),
       temp, feels, feelsDerived, humidity, dew, dewDerived, high, low,
       wind, gust, maxGust, wdir,
       rate, today, event, week, month, year, lastRain,
-      uv, irr, lux,
+      // In an outage sunrise, sunset and moon still hold; the light sensors would be dashes.
+      uv: offline ? null : uv,
+      irr: offline ? null : irr,
+      lux: offline ? null : lux,
       pressure, pressureAbs, indoorT, indoorH, co2, pm25, aqi, voc, noise,
       lightningCount, lightningDistance, lightningTime, signal,
       battery, batt: batteryInfo(battery, this._config.battery_warning_threshold), sun, moon,
@@ -1418,11 +1434,11 @@ class MushroomWeatherStationCard extends HTMLElement implements View {
 
     const showBody = layout !== "chips";
     const showExtra = layout === "full" || compact;
-    const missing = !temp && !this._config.entities?.temperature;
     const showUpdated = this._config.show_updated !== false;
 
     const subtitleBits: string[] = [];
-    subtitleBits.push(raining
+    if (offline) subtitleBits.push(sinceText(this, status.since));
+    if (live) subtitleBits.push(raining
       ? t("header.raining", { rate: `${fmtNum(rr.value, 2)} ${this.unitStr("rain_rate", rate, rr.unit || "in/h")}` })
       : t("header.live"));
     if (hi.value != null || lo.value != null) {
@@ -1433,8 +1449,10 @@ class MushroomWeatherStationCard extends HTMLElement implements View {
     }
 
     const order = normalizeSectionOrder(this._config.section_order);
+    // Without sensors only the forecast has anything to say.
+    const visible = live || offline ? order : order.filter((sid) => sid === "forecast" && !!this._config?.weather_entity);
     const sectionsHtml = showExtra
-      ? order.map((sid) => SECTION_RENDERERS[sid](this, ctx)).join("")
+      ? visible.map((sid) => SECTION_RENDERERS[sid](this, ctx)).join("")
       : "";
 
     const weatherSt = entityState(hass, this._config.weather_entity);
@@ -1448,12 +1466,9 @@ class MushroomWeatherStationCard extends HTMLElement implements View {
       h != null ? t("header.rh", { v: Math.round(h) }) : "",
     ].filter(Boolean).join(" · ");
     const heroValue = tc.value == null ? "—" : `${Math.round(tc.value)}°`;
-    const setupHint = esc(t("hint.setup"))
-      .replace("{prefix}", "<code>prefix</code>")
-      .replace("{example}", "<code>ws</code>");
 
     const inner = `
-      ${layout === "chips" ? renderChips(this, ctx, this._chipsExpanded) : ""}
+      ${layout === "chips" ? (live ? renderChips(this, ctx, this._chipsExpanded) : renderStatusChip(this, status)) : ""}
       ${showBody ? `
         ${renderAlerts(this)}
         <div class="header">
@@ -1466,19 +1481,23 @@ class MushroomWeatherStationCard extends HTMLElement implements View {
               <span class="status-dot" aria-hidden="true"></span>
               ${esc(isStale ? t("status.stale", { when: updatedLabel }) : updatedLabel)}
             </div>
+          ` : showUpdated && offline ? `
+            <div class="status-chip off">
+              <span class="status-dot" aria-hidden="true"></span>
+              ${esc(t("health.offline"))}
+            </div>
           ` : ""}
         </div>
-        <button class="hero" data-key="temperature" data-entity="${esc(temp?.entity_id || "")}" aria-label="${esc(`${this.label("temperature", t("tile.temperature"))}: ${heroValue}${heroSecondary ? `, ${heroSecondary}` : ""}`)}">
+        ${live ? `<button class="hero" data-key="temperature" data-entity="${esc(temp?.entity_id || "")}" aria-label="${esc(`${this.label("temperature", t("tile.temperature"))}: ${heroValue}${heroSecondary ? `, ${heroSecondary}` : ""}`)}">
           <ha-icon icon="${heroIcon}" class="hero-icon" style="color:${iconColorVar(tColor)}" aria-hidden="true"></ha-icon>
           <div class="hero-text" aria-hidden="true">
             <div class="hero-primary">${heroValue}</div>
             <div class="hero-secondary">${esc(heroSecondary)}</div>
           </div>
           <div class="hero-spark" aria-hidden="true">${this.histSpark("temperature")}</div>
-        </button>
+        </button>` : renderStatusPanel(this, status)}
       ` : ""}
       ${sectionsHtml}
-      ${missing && hass ? `<div class="hint">${setupHint}</div>` : ""}
     `;
 
     const card = this._card!;

@@ -73,6 +73,8 @@ export interface View {
 export type ComfortResult = ComfortStats;
 
 export interface RenderCtx {
+  /** Every station sensor is unavailable; sections skip their "needs data" hints. */
+  offline: boolean;
   compact: boolean;
   showConditions: boolean;
   showWind: boolean;
