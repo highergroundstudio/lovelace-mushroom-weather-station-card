@@ -12,6 +12,9 @@ Current weather comes first.
 
 Also in this release:
 
+- **Fits narrow columns** — the layout now follows the card's own width instead of the browser's: wind tiles get their own row, tile columns adapt (2, 3, 4 or 6), and small graphs stay inside their tiles
+- **Correct height in Sections dashboards** — the card asks for automatic rows instead of a fixed 9 / 5 / 1, so it no longer overlaps the cards below. With a manually set row count it scrolls inside that height
+- **Masonry balance** — the reported card size is the real height
 - **Theme font everywhere** — the main temperature, tiles, chips and alerts are buttons, which browsers set in their own system font; they now use the dashboard font
 - **Rain stays blue** — rain bars, the precipitation timeline, the month progress bar and rain graphs no longer take the seasonal skin color
 - **Graph popup follows the seasonal skin**

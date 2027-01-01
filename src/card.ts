@@ -314,18 +314,23 @@ class MushroomWeatherStationCard extends HTMLElement implements View {
     }
   }
 
+  /** Masonry height in 50px units: measured once laid out, estimated before that. */
   getCardSize(): number {
-    const layout = this._config?.layout || "full";
-    if (layout === "chips") return this._chipsExpanded ? 3 : 1;
-    if (layout === "compact") return 5;
-    return 10;
+    const height = this._card?.offsetHeight || 0;
+    if (height) return Math.ceil(height / 50);
+    if (this._config?.layout === "chips") return 2;
+    const sections = this._card?.querySelectorAll(".section").length || 0;
+    return 8 + sections * 4;
   }
 
-  getGridOptions(): { columns: number; rows: number } {
-    const layout = this._config?.layout || "full";
-    if (layout === "chips") return { columns: 12, rows: this._chipsExpanded ? 3 : 1 };
-    if (layout === "compact") return { columns: 12, rows: 5 };
-    return { columns: 12, rows: 9 };
+  /**
+   * Height depends on the sensors present, the sections shown and the card's
+   * width, so let the grid row follow the content. A `grid_options.rows` set by
+   * the user still wins; the card then scrolls inside that height.
+   */
+  getGridOptions(): { columns: number; rows: "auto"; min_columns?: number } {
+    if (this._config?.layout === "chips") return { columns: 12, rows: "auto" };
+    return { columns: 12, rows: "auto", min_columns: 6 };
   }
 
   // ---------------------------------------------------------------------------

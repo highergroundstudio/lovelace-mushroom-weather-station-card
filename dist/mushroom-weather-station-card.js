@@ -3591,6 +3591,10 @@ const SECTION_RENDERERS = {
 const CARD_STYLES = `
   :host {
     display: block;
+    /* Layout follows the card's own width, not the browser's. */
+    container-type: inline-size;
+    /* Fills a fixed-height slot; resolves to auto when the height is free. */
+    height: 100%;
     --mws-radius: var(--ha-card-border-radius, 14px);
     --mws-radius-sm: calc(var(--mws-radius) - 4px);
     --mws-gap: 8px;
@@ -3611,7 +3615,10 @@ const CARD_STYLES = `
     display: block;
     padding: var(--mws-pad) var(--mws-pad) 10px;
     background: var(--ha-card-background, var(--card-background-color));
-    overflow: hidden;
+    box-sizing: border-box;
+    height: 100%;
+    /* Scroll inside a fixed row count instead of covering the next card. */
+    overflow: hidden auto;
     border-radius: var(--mws-radius);
   }
   ha-card.compact {
@@ -3827,17 +3834,24 @@ const CARD_STYLES = `
     line-height: 1.2;
     color: var(--secondary-text-color);
   }
+  @container mws-hero (max-width: 480px) {
+    .glance { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
   @container mws-hero (max-width: 400px) {
     .hero-temp { font-size: 72px; }
     .hero-unit, .hero-tenth { font-size: 20px; }
     .hero-art { width: 104px; height: 104px; }
-    .glance { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   @container mws-hero (max-width: 270px) {
     .hero-temp { font-size: 56px; }
     .hero-unit, .hero-tenth { font-size: 17px; }
     .hero-caption { font-size: 16px; }
     .hero-art { width: 76px; height: 76px; }
+  }
+  @container mws-hero (max-width: 200px) {
+    .hero-art, ha-card.compact .hero-art { width: 52px; height: 52px; }
+    ha-card.compact .hero-temp { font-size: 56px; }
+    .glance { grid-template-columns: minmax(0, 1fr); }
   }
 
   /* --- Setup help and offline notice ------------------------------------ */
@@ -4032,7 +4046,7 @@ const CARD_STYLES = `
     background: var(--mws-surface);
     border: 1px solid var(--mws-border);
   }
-  .compass-svg, .wind-rose-svg { width: 88px; height: 88px; }
+  .compass-svg, .wind-rose-svg { width: 88px; height: 88px; max-width: 100%; }
   ha-card.compact .compass-svg,
   ha-card.compact .wind-rose-svg { width: 68px; height: 68px; }
   .compass-svg.muted { opacity: 0.45; }
@@ -4128,6 +4142,9 @@ const CARD_STYLES = `
   .forecast.hourly { margin-bottom: 8px; }
   .fday, .fhour {
     flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
     min-width: 68px;
     text-align: center;
     background: var(--mws-surface);
@@ -4170,6 +4187,7 @@ const CARD_STYLES = `
     padding: 11px 6px 9px;
     color: inherit;
     cursor: pointer;
+    min-width: 0;
     min-height: 86px;
     transition: background 140ms ease, border-color 140ms ease, transform 140ms ease;
   }
@@ -4185,6 +4203,7 @@ const CARD_STYLES = `
   .tile[disabled] { opacity: 0.42; cursor: default; }
   .tile ha-icon { --mdc-icon-size: 20px; }
   ha-card.compact .tile ha-icon { --mdc-icon-size: 17px; }
+  .tile-value, .tile-label { max-width: 100%; overflow-wrap: break-word; }
   .tile-value {
     font-weight: 650;
     font-size: 13.5px;
@@ -4201,6 +4220,7 @@ const CARD_STYLES = `
     line-height: 1.2;
   }
   .tile .hist-spark {
+    max-width: 100%;
     color: var(--mws-accent);
     margin-top: 2px;
   }
@@ -4209,7 +4229,7 @@ const CARD_STYLES = `
 
   /* Supporting sections: quiet rows instead of boxed tiles. */
   ha-card .secondary .grid {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 132px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr));
     gap: 2px 10px;
   }
   ha-card .secondary .tile {
@@ -4437,9 +4457,30 @@ const CARD_STYLES = `
     --mws-accent: var(--cyan-color, #26c6da);
   }
 
-  @media (max-width: 520px) {
+  /* --- Card width ------------------------------------------------------- */
+  @container (min-width: 720px) {
+    .grid:not(.wind-grid) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  }
+  @container (max-width: 560px) {
+    /* Dials share the first row, the three wind tiles get the full second row. */
+    .wind-row { grid-template-columns: minmax(0, 1fr); gap: var(--mws-gap); }
+    .wind-row.with-rose { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .wind-grid { grid-column: 1 / -1; }
+  }
+  /* In narrow main sections the last tile fills its row, so no holes are left. */
+  @container (min-width: 290.02px) and (max-width: 420px) {
+    .primary .grid > .tile:last-child:nth-child(3n + 1) { grid-column: 1 / -1; }
+    .primary .grid > .tile:last-child:nth-child(3n + 2) { grid-column: span 2; }
+  }
+  @container (max-width: 420px) {
+    .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    /* Five days fit a standard column without scrolling. */
+    .forecast { gap: 4px; }
+    .fday { box-sizing: border-box; min-width: 62px; padding-inline: 1px; }
+  }
+  @container (max-width: 290px) {
     .grid, .wind-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .wind-row, .wind-row.with-rose { grid-template-columns: 1fr; }
+    .primary .grid > .tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
   }
 
   /* --- 0.9: headings, focus, motion ------------------------------------- */
@@ -4783,17 +4824,22 @@ const _MushroomWeatherStationCard = class _MushroomWeatherStationCard extends HT
       this._forecastRetryAt = 0;
     }
   }
+  /** Masonry height in 50px units: measured once laid out, estimated before that. */
   getCardSize() {
-    const layout = this._config?.layout || "full";
-    if (layout === "chips") return this._chipsExpanded ? 3 : 1;
-    if (layout === "compact") return 5;
-    return 10;
+    const height = this._card?.offsetHeight || 0;
+    if (height) return Math.ceil(height / 50);
+    if (this._config?.layout === "chips") return 2;
+    const sections = this._card?.querySelectorAll(".section").length || 0;
+    return 8 + sections * 4;
   }
+  /**
+   * Height depends on the sensors present, the sections shown and the card's
+   * width, so let the grid row follow the content. A `grid_options.rows` set by
+   * the user still wins; the card then scrolls inside that height.
+   */
   getGridOptions() {
-    const layout = this._config?.layout || "full";
-    if (layout === "chips") return { columns: 12, rows: this._chipsExpanded ? 3 : 1 };
-    if (layout === "compact") return { columns: 12, rows: 5 };
-    return { columns: 12, rows: 9 };
+    if (this._config?.layout === "chips") return { columns: 12, rows: "auto" };
+    return { columns: 12, rows: "auto", min_columns: 6 };
   }
   // ---------------------------------------------------------------------------
   // View helpers
