@@ -751,7 +751,7 @@ class MushroomWeatherStationCard extends HTMLElement implements View {
     } else {
       const summary = t("graph.summary", { min: val(stats.min), max: val(stats.max), avg: val(stats.avg) });
       body = `
-        <div class="graph-chart" tabindex="0" role="img" aria-label="${esc(summary)}" aria-describedby="graph-readout">
+        <div class="graph-chart" data-key="${esc(g.key)}" tabindex="0" role="img" aria-label="${esc(summary)}" aria-describedby="graph-readout">
           ${graphSvg(g.series, g.window)}
         </div>
         <div class="graph-axis" aria-hidden="true">
@@ -1503,6 +1503,10 @@ class MushroomWeatherStationCard extends HTMLElement implements View {
     const card = this._card!;
     const cls = `${layoutClass}${isStale ? " stale" : ""}${skinClass ? ` ${skinClass}` : ""}`;
     if (card.className !== cls) card.className = cls;
+    if (this._dialog) {
+      const dialogCls = `graph-dialog${skinOn ? ` skin-${season}` : ""}`;
+      if (this._dialog.className !== dialogCls) this._dialog.className = dialogCls;
+    }
     card.setAttribute("lang", language);
     morph(card, inner);
     if (this._graph) this._renderGraph();

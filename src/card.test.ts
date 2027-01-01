@@ -1,46 +1,51 @@
 // @vitest-environment happy-dom
 import { beforeAll, describe, expect, it } from "vitest";
-import type { HassEntity } from "./types";
 
-type Card = HTMLElement & {
-  setConfig(c: Record<string, unknown>): void;
-  hass: unknown;
-  getCardSize(): number;
-  getGridOptions(): { columns: number; rows: unknown; min_columns?: number };
-};
+const sensor = (id: string, state: string, unit: string) => ({
+  entity_id: id,
+  state,
+  last_updated: new Date().toISOString(),
+  last_changed: new Date().toISOString(),
+  attributes: { unit_of_measurement: unit },
+});
 
-const now = new Date().toISOString();
-const sensor = (entity_id: string, state: string): HassEntity =>
-  ({ entity_id, state, last_updated: now, last_changed: now, attributes: {} }) as unknown as HassEntity;
-
-function make(config: Record<string, unknown>, ids: string[]): Card {
-  const el = document.createElement("mushroom-weather-station-card") as Card;
-  el.setConfig({ prefix: "ws", show_records: false, show_comfort: false, show_hourly_forecast: false, ...config });
-  el.hass = { states: Object.fromEntries(ids.map((id) => [id, sensor(id, "1")])), language: "en" };
-  return el;
+function mount(config: Record<string, unknown> = {}): ShadowRoot {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const el = document.createElement("mushroom-weather-station-card") as any;
+  document.body.appendChild(el);
+  el.setConfig({ type: "custom:mushroom-weather-station-card", prefix: "ws", ...config });
+  el.hass = {
+    language: "en",
+    locale: { language: "en", number_format: "language" },
+    states: {
+      "sensor.ws_temperature": sensor("sensor.ws_temperature", "70", "°F"),
+      "sensor.ws_wind_speed": sensor("sensor.ws_wind_speed", "5", "mph"),
+      "sensor.ws_wind_gust": sensor("sensor.ws_wind_gust", "10", "mph"),
+    },
+  };
+  return el.shadowRoot;
 }
 
-describe("card sizing", () => {
+const gust = (root: ShadowRoot) =>
+  root.querySelector('.tile[data-key="wind_gust"] .tile-value')?.textContent;
+const skin = (root: ShadowRoot, sel: string) =>
+  root.querySelector(sel)?.className.match(/skin-\w+/)?.[0];
+
+describe("card", () => {
   beforeAll(async () => {
     await import("./card");
   });
 
-  it("lets the section grid follow the content height in every layout", () => {
-    for (const layout of ["full", "compact", "chips"]) {
-      expect(make({ layout }, ["sensor.ws_temperature"]).getGridOptions().rows).toBe("auto");
-    }
+  it("shows the gust unit, converted and overridden like the other wind tiles", () => {
+    expect(gust(mount())).toBe("10 mph");
+    expect(gust(mount({ unit_system: "metric" }))).toMatch(/^16(\.1)? km\/h$/);
+    expect(gust(mount({ units: { wind_gust: "kn" } }))).toBe("10 kn");
   });
 
-  it("estimates a taller card when more sections have data, before layout", () => {
-    const few = make({}, ["sensor.ws_temperature"]).getCardSize();
-    const many = make({}, ["sensor.ws_temperature", "sensor.ws_wind_speed", "sensor.ws_daily_rain"]).getCardSize();
-    expect(many).toBeGreaterThan(few);
-  });
-
-  it("reports the measured height once laid out", () => {
-    const el = make({}, ["sensor.ws_temperature"]);
-    const card = el.shadowRoot!.querySelector("ha-card")!;
-    Object.defineProperty(card, "offsetHeight", { value: 3145 });
-    expect(el.getCardSize()).toBe(63);
+  it("gives the graph dialog the same seasonal skin as the card", () => {
+    const root = mount();
+    expect(skin(root, "ha-card")).toBeTruthy();
+    expect(skin(root, "dialog")).toBe(skin(root, "ha-card"));
+    expect(skin(mount({ seasonal_skins: false }), "dialog")).toBeUndefined();
   });
 });

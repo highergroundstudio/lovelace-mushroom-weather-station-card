@@ -3104,7 +3104,7 @@ const renderWind = (v, ctx) => {
     ${rose}
     <div class="grid wind-grid">
       ${v.tile("wind_speed", v.label("wind_speed", speedLabel), ctx.wind, ctx.ws.value == null ? "—" : `${fmtNum(ctx.ws.value, 1)} ${esc(v.unitStr("wind_speed", ctx.wind, ctx.ws.unit || "mph"))}`, "mdi:weather-windy", v.color("wind_speed", ctx.ws.raw, "teal", ctx.ws.src || "mph"), v.histSpark("wind_speed"))}
-      ${v.tile("wind_gust", v.label("wind_gust", t("tile.wind_gust")), ctx.gust, ctx.wg.value == null ? "—" : `${fmtNum(ctx.wg.value, 1)}`, "mdi:windsock", v.color("wind_gust", ctx.wg.raw, "teal", ctx.wg.src || "mph"))}
+      ${v.tile("wind_gust", v.label("wind_gust", t("tile.wind_gust")), ctx.gust, v.fmt("wind_gust", ctx.gust, 1, "mph"), "mdi:windsock", v.color("wind_gust", ctx.wg.raw, "teal", ctx.wg.src || "mph"))}
       ${v.tile("max_gust", v.label("max_gust", t("tile.max_gust")), ctx.maxGust, num(ctx.maxGust?.state) == null ? "—" : v.fmt("max_gust", ctx.maxGust, 1, "mph"), "mdi:weather-windy-variant", "teal")}
     </div>
   </div>`;
@@ -3277,11 +3277,16 @@ const CARD_STYLES = `
     --mws-pad: 14px;
     --mws-primary: var(--primary-color, #03a9f4);
     --mws-accent: var(--accent-color, var(--primary-color, #03a9f4));
+    /* Rain keeps its own colors so seasonal skins cannot recolor it. */
+    --mws-rain: var(--blue-color, #2196f3);
+    --mws-rain-light: var(--cyan-color, #00bcd4);
     --mws-surface: color-mix(in srgb, var(--primary-text-color) 5%, transparent);
     --mws-surface-strong: color-mix(in srgb, var(--primary-text-color) 8%, transparent);
     --mws-border: color-mix(in srgb, var(--primary-text-color) 10%, transparent);
     --mws-chip-bg: color-mix(in srgb, var(--mws-primary) 10%, var(--ha-card-background, var(--card-background-color)));
   }
+  /* Browsers give buttons their own system font; use the theme's instead. */
+  button { font-family: inherit; }
   ha-card {
     display: block;
     padding: var(--mws-pad) var(--mws-pad) 10px;
@@ -3607,7 +3612,7 @@ const CARD_STYLES = `
     opacity: 0.28;
   }
   .bar.on {
-    background: linear-gradient(180deg, var(--cyan-color, #00bcd4), color-mix(in srgb, var(--cyan-color, #00bcd4) 60%, var(--mws-primary)));
+    background: linear-gradient(180deg, var(--mws-rain-light), color-mix(in srgb, var(--mws-rain-light) 60%, var(--mws-rain)));
     opacity: 1;
   }
   .bar-lab {
@@ -3643,7 +3648,7 @@ const CARD_STYLES = `
   .rain-goal-fill {
     height: 100%;
     border-radius: 999px;
-    background: linear-gradient(90deg, var(--cyan-color, #00bcd4), var(--mws-primary));
+    background: linear-gradient(90deg, var(--mws-rain-light), var(--mws-rain));
     transition: width 200ms ease;
   }
   .rain-goal-meta {
@@ -3819,7 +3824,7 @@ const CARD_STYLES = `
     border-radius: var(--mws-radius-sm);
     background: var(--mws-surface);
     border: 1px solid var(--mws-border);
-    color: var(--mws-primary);
+    color: var(--mws-rain);
   }
   .precip-timeline-top {
     display: flex;
@@ -3835,7 +3840,7 @@ const CARD_STYLES = `
     color: var(--secondary-text-color);
     font-weight: 500;
   }
-  .precip-timeline-svg { display: block; color: var(--mws-primary); }
+  .precip-timeline-svg { display: block; color: var(--mws-rain); }
 
   .records-grid {
     display: grid;
@@ -3927,20 +3932,21 @@ const CARD_STYLES = `
     color: var(--secondary-text-color);
   }
 
-  /* Seasonal skins — soft HA-token accents by season / condition */
-  ha-card.skin-spring {
+  /* Seasonal skins — soft HA-token accents by season / condition.
+     The graph dialog sits beside ha-card, so it carries the skin class too. */
+  ha-card.skin-spring, .graph-dialog.skin-spring {
     --mws-primary: var(--green-color, #66bb6a);
     --mws-accent: var(--teal-color, #26a69a);
   }
-  ha-card.skin-summer {
+  ha-card.skin-summer, .graph-dialog.skin-summer {
     --mws-primary: var(--amber-color, #ffca28);
     --mws-accent: var(--orange-color, #ff9800);
   }
-  ha-card.skin-autumn {
+  ha-card.skin-autumn, .graph-dialog.skin-autumn {
     --mws-primary: var(--orange-color, #ff9800);
     --mws-accent: var(--amber-color, #ffc107);
   }
-  ha-card.skin-winter {
+  ha-card.skin-winter, .graph-dialog.skin-winter {
     --mws-primary: var(--blue-color, #42a5f5);
     --mws-accent: var(--cyan-color, #26c6da);
   }
@@ -4110,6 +4116,7 @@ const CARD_STYLES = `
   .graph-body { min-height: 170px; }
   .graph-empty { display: grid; place-items: center; min-height: 160px; color: var(--secondary-text-color); font-size: 13px; }
   .graph-chart { color: var(--mws-primary); border-radius: var(--mws-radius-sm); touch-action: pan-y; }
+  .graph-chart[data-key^="rain_"] { color: var(--mws-rain); }
   .graph-svg { display: block; overflow: visible; }
   .graph-line { fill: none; stroke: currentColor; stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
   .graph-band { fill: currentColor; opacity: 0.16; }
@@ -4707,7 +4714,7 @@ const _MushroomWeatherStationCard = class _MushroomWeatherStationCard extends HT
     } else {
       const summary = t("graph.summary", { min: val(stats.min), max: val(stats.max), avg: val(stats.avg) });
       body = `
-        <div class="graph-chart" tabindex="0" role="img" aria-label="${esc(summary)}" aria-describedby="graph-readout">
+        <div class="graph-chart" data-key="${esc(g.key)}" tabindex="0" role="img" aria-label="${esc(summary)}" aria-describedby="graph-readout">
           ${graphSvg(g.series, g.window)}
         </div>
         <div class="graph-axis" aria-hidden="true">
@@ -5411,6 +5418,10 @@ const _MushroomWeatherStationCard = class _MushroomWeatherStationCard extends HT
     const card = this._card;
     const cls = `${layoutClass}${isStale ? " stale" : ""}${skinClass ? ` ${skinClass}` : ""}`;
     if (card.className !== cls) card.className = cls;
+    if (this._dialog) {
+      const dialogCls = `graph-dialog${skinOn ? ` skin-${season}` : ""}`;
+      if (this._dialog.className !== dialogCls) this._dialog.className = dialogCls;
+    }
     card.setAttribute("lang", language);
     morph(card, inner);
     if (this._graph) this._renderGraph();
