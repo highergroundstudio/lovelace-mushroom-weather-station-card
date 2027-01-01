@@ -1566,7 +1566,7 @@ function makeTranslator(lang) {
   const code = resolveLanguage(lang);
   return (key, vars) => translate(code, key, vars);
 }
-const CARD_VERSION$1 = "0.9.0";
+const CARD_VERSION$1 = "0.10.0";
 const CARD_VERSION = customElements.get(CARD_TYPE)?.VERSION || customElements.get(CARD_TYPE)?.constructor?.VERSION || CARD_VERSION$1;
 async function loadHaComponents() {
   if (customElements.get("ha-entity-picker")) return;

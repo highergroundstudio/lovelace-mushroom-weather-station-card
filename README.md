@@ -62,8 +62,8 @@ Both files must sit in the same folder after install:
 
 1. HACS → Frontend → **Mushroom Weather Station Card** → check for updates / redownload
 2. Hard-refresh the browser (Ctrl+F5 / Cmd+Shift+R)
-3. Open the card editor and confirm the banner shows **Mushroom Weather Station Card · v0.9.0**
-4. If the banner is stale, clear the Lovelace resource cache or bump the resource URL with `?v=0.9.0`
+3. Open the card editor and confirm the banner shows **Mushroom Weather Station Card · v0.10.0**
+4. If the banner is stale, clear the Lovelace resource cache or bump the resource URL with `?v=0.10.0`
 
 HACS only sees published **GitHub releases** (not commits on `main`).
 

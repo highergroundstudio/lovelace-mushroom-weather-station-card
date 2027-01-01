@@ -4622,7 +4622,7 @@ const CARD_STYLES = `
   .graph-foot { display: flex; justify-content: flex-end; }
   .graph-more { padding: 6px 14px; font-size: 12.5px; }
 `;
-const CARD_VERSION = "0.9.0";
+const CARD_VERSION = "0.10.0";
 const RANGE_MS = {
   "24h": 24 * 36e5,
   "7d": 7 * 864e5,

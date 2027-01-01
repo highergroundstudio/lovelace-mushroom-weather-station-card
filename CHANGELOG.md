@@ -1,8 +1,16 @@
 # Changelog
 
-## Unreleased
+## 0.10.0 — 2026-12-31
 
 Current weather comes first.
+
+**Before you update**
+
+- Compact cards no longer show the extra sections. Switch them back on in the editor or list them in `compact_sections`
+- The forecast moves up below the current weather unless you saved a `section_order`
+- The card now sizes its own height. If you set a fixed row count in a Sections dashboard, clear it
+
+**What changed**
 
 - **New hero** — large temperature with its tenth and unit, the sky condition in words, layered weather artwork, feels-like, high / low, a 24 h temperature curve, and four key readings. Each reading opens its own sensor. The old Conditions tiles are folded into it, so the humidity sparkline is gone; tap humidity for its history
 - **Correct weather icon** — uses the rain gauge, then `weather_entity`, then sunlight compared with the sun's height. A dark overcast noon no longer shows a moon. Without a weather entity or light data it shows a neutral icon instead of guessing
