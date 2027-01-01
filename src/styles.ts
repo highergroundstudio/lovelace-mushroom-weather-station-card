@@ -126,6 +126,7 @@ export const CARD_STYLES = `
     border-radius: 50%;
     background: var(--success-color, #4caf50);
   }
+  .status-chip.off .status-dot { background: var(--disabled-text-color, #9e9e9e); }
   .status-chip.warn .status-dot { background: var(--warning-color, #ff9800); }
 
   .hero {
@@ -169,6 +170,78 @@ export const CARD_STYLES = `
     color: var(--mws-accent);
     opacity: 0.9;
   }
+
+  /* --- Setup help and offline notice ------------------------------------ */
+  .notice {
+    padding: 14px;
+    margin: 0 0 6px;
+    border-radius: var(--mws-radius);
+    border: 1px solid var(--mws-border);
+    background: var(--mws-surface);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .notice.setup {
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--mws-primary) 14%, transparent),
+      var(--mws-surface) 60%
+    );
+  }
+  .notice-head { display: flex; align-items: flex-start; gap: 12px; }
+  .notice-icon {
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--mws-surface-strong);
+    color: var(--secondary-text-color);
+  }
+  .notice.setup .notice-icon {
+    background: color-mix(in srgb, var(--mws-primary) 18%, transparent);
+    color: var(--mws-primary);
+  }
+  .notice-title { font-size: 15px; font-weight: 650; line-height: 1.3; }
+  .notice p { margin: 3px 0 0; color: var(--secondary-text-color); }
+  .notice code, .chips-notice code {
+    font-family: var(--code-font-family, ui-monospace, monospace);
+    font-size: 0.93em;
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: var(--mws-surface-strong);
+    color: var(--primary-text-color);
+    overflow-wrap: anywhere;
+  }
+  .notice-sub { margin: 14px 0 6px; font-size: 12px; font-weight: 650; color: var(--secondary-text-color); }
+  .notice-found { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+  .notice-found li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 10px;
+    border-radius: var(--mws-radius-sm);
+    border: 1px solid color-mix(in srgb, var(--mws-primary) 30%, transparent);
+  }
+  .notice-found li span { color: var(--secondary-text-color); font-size: 12px; }
+  .notice-steps { margin: 14px 0 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 8px; }
+  .notice-steps li { display: flex; gap: 10px; counter-increment: step; }
+  .notice-steps li::before {
+    content: counter(step);
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 20px;
+    text-align: center;
+    background: var(--mws-surface-strong);
+  }
+  .chips-notice { display: flex; align-items: center; gap: 8px; font-size: 12.5px; line-height: 1.4; color: var(--secondary-text-color); }
+  .chips-notice ha-icon { --mdc-icon-size: 18px; flex-shrink: 0; }
 
   .section {
     margin-top: 4px;
@@ -666,6 +739,13 @@ export const CARD_STYLES = `
   .health-summary ha-icon { --mdc-icon-size: 18px; }
   .health-summary.ok ha-icon { color: var(--success-color, #4caf50); }
   .health-summary.warn ha-icon { color: var(--warning-color, #ff9800); }
+  .health-summary.off ha-icon { color: var(--secondary-text-color); }
+  .health-more > summary {
+    padding: 8px 10px 2px;
+    font-size: 12.5px;
+    color: var(--secondary-text-color);
+    cursor: pointer;
+  }
   .health-sub {
     font-size: 11px;
     font-weight: 700;
